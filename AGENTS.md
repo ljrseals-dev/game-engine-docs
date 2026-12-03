@@ -17,7 +17,8 @@ The LLM is a development agent working against explicit repository contracts. It
 | `engine-core/` | Math, allocators, job system, fixed-step clock |
 | `engine-ecs/` | Generational entities, sparse-set storage, transform hierarchy |
 | `engine-rhi/` through `engine-editor/` | RHI, renderer, physics, assets, and editor foundation modules |
-| `tests/` | Unit and module tests that must remain green |
+| `tests/` | Unit/module tests and pixel-level sprite scene test |
+| `samples/scene_integration.cpp` | 120-frame headless ECS/physics/render-graph/Null-RHI integration scene with CSV diagnostics |
 
 **Coordinate system (locked):** Right-handed, Y-up, depth range **[0, 1]**.  
 **Runtime constraints:** No telemetry, no online SDKs, and no required internet after clone.
@@ -56,6 +57,7 @@ The LLM is a development agent working against explicit repository contracts. It
 - **Phase 3** – RHI/rendering foundation → Null RHI and headless submission implemented; native windowing, GPU backend, and visible frame remain unimplemented.
 - **Phase 4** – Render graph and physics foundation → Render graph, AABB/BVH broad-phase, and basic integration implemented; PBR, GPU culling, and full collision/dynamics remain unimplemented.
 - **Phase 5** – Asset/editor foundation → Validated binary mesh serialization and editor state model implemented; interchange import, scene serialization, graphical editor, and hot reload remain unimplemented.
+- **Phase 6** – Sprite and scene integration foundation → CPU RGBA/Indexed4 sprite compositing, deterministic lossy character-art bake, and headless 120-frame integration scene implemented; GPU sprite backend and native presentation remain unimplemented.
 
 Use `docs/IMPLEMENTATION_STATUS.md` as the evidence record. This map is not permission to skip tests or promote incomplete work to complete.
 
@@ -119,4 +121,4 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-Also run the Release preset and any targeted tests relevant to the changed module. If a command cannot be run, record it as **NOT RUN** rather than implying success.
+Also run the Release preset and any targeted tests relevant to the changed module. The current sprite and scene integration test names are `engine_test_sprites` and `engine_scene_integration`. If a command cannot be run, record it as **NOT RUN** rather than implying success.
