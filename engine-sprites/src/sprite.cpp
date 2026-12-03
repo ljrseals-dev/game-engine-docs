@@ -283,8 +283,10 @@ bool SpriteRenderer::flush() {
 }
 
 bool SpriteRenderer::draw_one(const Sprite& sprite) noexcept {
-    const double scaled_width = std::ceil(static_cast<double>(sprite.source.width) * sprite.scale_x);
-    const double scaled_height = std::ceil(static_cast<double>(sprite.source.height) * sprite.scale_y);
+    const double scale_x = static_cast<double>(sprite.scale_x);
+    const double scale_y = static_cast<double>(sprite.scale_y);
+    const double scaled_width = std::ceil(static_cast<double>(sprite.source.width) * scale_x);
+    const double scaled_height = std::ceil(static_cast<double>(sprite.source.height) * scale_y);
     if (scaled_width <= 0.0 || scaled_height <= 0.0 ||
         scaled_width > static_cast<double>(std::numeric_limits<std::int32_t>::max()) ||
         scaled_height > static_cast<double>(std::numeric_limits<std::int32_t>::max())) return false;
@@ -316,8 +318,8 @@ bool SpriteRenderer::draw_one(const Sprite& sprite) noexcept {
             ++telemetry_.pixels_tested;
             const std::uint32_t dx = static_cast<std::uint32_t>(static_cast<double>(px) - left);
             const std::uint32_t dy = static_cast<std::uint32_t>(static_cast<double>(py) - top);
-            std::uint32_t sx = static_cast<std::uint32_t>(static_cast<double>(dx) / sprite.scale_x);
-            std::uint32_t sy = static_cast<std::uint32_t>(static_cast<double>(dy) / sprite.scale_y);
+            std::uint32_t sx = static_cast<std::uint32_t>(static_cast<double>(dx) / scale_x);
+            std::uint32_t sy = static_cast<std::uint32_t>(static_cast<double>(dy) / scale_y);
             sx = std::min(sx, sprite.source.width - 1U);
             sy = std::min(sy, sprite.source.height - 1U);
             if (sprite.flip_x) sx = sprite.source.width - 1U - sx;
