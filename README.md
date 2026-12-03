@@ -79,13 +79,15 @@ The GitHub Actions engine workflow exercises Debug, Debug + ASan/UBSan, and Rele
 
 The main-branch verification recorded in [Implementation Status](docs/IMPLEMENTATION_STATUS.md) passed all three engine configurations and the README validation workflow. CI results are tied to the recorded commit and should not be interpreted as proof of features outside the implemented scope.
 
-## Forma relationship: optional offline tooling proposal
+## Proposed Forma Offline Asset Integration
 
 The original `wrong-nebula/forma` repository is a separate Rust-based, headless B-rep modeling project. It is not the foundation of this C++ engine and is not a runtime or build dependency.
 
-A possible future workflow is to use Forma independently for geometry authoring, export an interchange asset, then validate and cook that asset through a future engine asset-import path. This is a proposal only. No Forma source is vendored, no Forma integration is linked into CMake, and no interchange-format compatibility is claimed.
+**Status: proposal only — not implemented or linked into the engine build.** Forma remains an independent, optional geometry-authoring and asset-preparation tool. The C++20 engine does not depend on Forma at runtime, and Forma is not a replacement for the engine's renderer, ECS, physics runtime, or graphics abstraction.
 
-Before implementing such a path, the project must verify the selected Forma version's actual export capabilities and licensing, then add reproducible sample assets, importer validation, malformed-input tests, and evidence that cooked assets load without Forma installed.
+The proposed workflow is an offline handoff: author geometry in Forma, validate and export it using a format supported by the selected Forma release, then pass that asset to a future `engine-assets` importer/cooker. This would happen outside the game runtime and without requiring Rust, Forma, its CLI, MCP service, or WASM wrapper in the shipped game. No Forma source is vendored, no integration is linked into CMake, and no interchange-format compatibility is claimed.
+
+Keep Forma outside the required CMake dependency graph. Before implementing this optional path, verify the selected Forma version's actual export capabilities and licensing, then add reproducible sample assets, documented exporter versions and commands, importer validation, malformed-input tests, and evidence that cooked assets load without Forma installed.
 
 ## Current limitations and next engineering gates
 
