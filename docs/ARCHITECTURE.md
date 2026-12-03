@@ -3,7 +3,7 @@
 **Date:** 2026-12-03  
 **Status:** Modular C++20 engine foundation; implementation status is tracked in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)  
 **Primary language:** C++20 (CMake)  
-**Design constraints:** data-oriented, offline-first, zero telemetry, deterministic headless development path
+**Design constraints:** data-oriented, offline-first, no runtime telemetry subsystem (test-scene diagnostics only), deterministic headless development path
 
 ## 1. Project Objective and Offline-Agent Hardening
 
@@ -41,8 +41,11 @@ The agent workflow is a development and verification contract. No LLM runtime or
 | `engine-physics` | AABB queries, BVH broad-phase, basic integration | No full collision solver |
 | `engine-assets` | Mesh validation and versioned/checksummed binary mesh serialization | No interchange importer/exporter |
 | `engine-editor` | Panel state, entity selection, profiler sample aggregation | State/model layer; no graphical editor UI |
+| `engine-sprites` | RGBA/Indexed4 textures, palette cycling, atlas/animation metadata, CPU compositing and lossy Indexed4 character-art baking | CPU reference compositor; no GPU sprite backend |
 
 These are compiled CMake targets. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the recorded verification evidence and the exact unsupported features. Do not infer GPU, windowing, full physics, asset interchange, or graphical editor capabilities from the existence of a module target.
+
+The headless scene integration test exercises ECS transforms, physics, spatial queries, render-graph execution, editor profiling, and Null RHI submission. Its per-frame counters and CPU timings are test diagnostics, not a runtime telemetry subsystem. The sprite test exercises actual CPU-composited pixels and deterministic lossy conversion from RGBA source art to Indexed4 runtime textures. See `docs/SCENE_INTEGRATION_TEST.md` and `docs/SPRITE_SYSTEM.md`.
 
 ## 3. Dependency Graph
 
@@ -81,6 +84,7 @@ Dependencies must remain explicit and acyclic. Keep platform-specific and graphi
 | 3 | RHI and rendering foundation | Null RHI, command recording, headless renderer submission implemented; native windowing, GPU backend, and visible frame remain unimplemented |
 | 4 | Render graph and physics foundation | Render graph, AABB/BVH broad-phase, and basic integration implemented; PBR, GPU culling, and full collision/dynamics remain unimplemented |
 | 5 | Asset and editor foundation | Validated binary mesh serialization and editor state model implemented; interchange import, scene serialization, graphical editor, and hot reload remain unimplemented |
+| 6 | Sprite foundation and headless scene integration | CPU sprite compositing, Indexed4 character-art bake, and a 120-frame headless integration scene implemented and CI-tested; GPU sprite submission and native presentation remain unimplemented |
 
 Every phase ends with a verification gate. A phase is complete only when its implementation, tests, and documentation agree. The module boundaries above describe the present tree; the unimplemented capabilities in the rightmost column remain future work.
 
