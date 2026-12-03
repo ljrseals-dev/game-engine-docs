@@ -1,6 +1,6 @@
 # Engine Workspace
 
-A modular C++20 3D game-engine foundation with a headless, deterministic development path. The repository is deliberately documented so offline LLMs and coding agents can continue engineering work without network access or prior conversation history. The current build includes seven compiled engine modules and a deterministic Null rendering backend; it is not yet a complete desktop or GPU-rendering engine.
+A modular C++20 3D game-engine foundation with a headless, deterministic development path. The repository is deliberately documented so offline LLMs and coding agents can continue engineering work without network access or prior conversation history. The current build includes eight compiled engine modules and a deterministic Null rendering backend; it is not yet a complete desktop or GPU-rendering engine.
 
 - **Project version:** 0.1.0
 - **Language:** C++20
@@ -19,8 +19,9 @@ A modular C++20 3D game-engine foundation with a headless, deterministic develop
 | `engine-physics` | AABB overlap/ray tests, median-split BVH broad-phase queries, basic force/velocity integration | No full collision solver |
 | `engine-assets` | Validated mesh data and versioned, checksummed little-endian binary mesh serialization | No glTF/OBJ/other interchange importer |
 | `engine-editor` | Panel state, generational entity selection, profiler sample aggregation | State/model layer; no graphical editor UI |
+| `engine-sprites` | RGBA and Indexed4 textures, palette cycling, sprite atlases/animation, CPU compositing, lossy character-art baking | CPU reference compositor; no GPU sprite backend |
 
-These modules are compiled targets, not merely roadmap labels. The repository also includes independent CTest executables and a headless smoke sample.
+These modules are compiled targets, not merely roadmap labels. The repository also includes independent CTest executables, a 120-frame headless scene integration test with CSV diagnostics, and a headless smoke sample. The sprite test verifies pixel output and lossy Indexed4 character-art conversion.
 
 ## Build and test
 
@@ -111,6 +112,8 @@ The next substantial engineering gates are a real platform/windowing layer, at l
 - [Architecture and implementation contract](docs/ARCHITECTURE.md)
 - [Build configuration](docs/BUILD_CONFIGURATION.md)
 - [Implementation and verification status](docs/IMPLEMENTATION_STATUS.md)
+- [Sprite system contracts and bake pipeline](docs/SPRITE_SYSTEM.md)
+- [Headless scene integration test](docs/SCENE_INTEGRATION_TEST.md)
 - [Offline agent heuristics](docs/HEURISTICS.md)
 
 ## License
