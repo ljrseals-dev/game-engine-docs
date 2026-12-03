@@ -79,15 +79,13 @@ The GitHub Actions engine workflow exercises Debug, Debug + ASan/UBSan, and Rele
 
 The main-branch verification recorded in [Implementation Status](docs/IMPLEMENTATION_STATUS.md) passed all three engine configurations and the README validation workflow. CI results are tied to the recorded commit and should not be interpreted as proof of features outside the implemented scope.
 
-## Proposed Forma Offline Asset Integration
+## LLM-directed object, scene, and visual creation
 
-The original `wrong-nebula/forma` repository is a separate Rust-based, headless B-rep modeling project. It is not the foundation of this C++ engine and is not a runtime or build dependency.
+The intended authoring model is LLM-directed: the model can interpret requests and create structured descriptions of objects, scenes, scientific representations, and visual content. The engine should validate and translate those descriptions into its own object, asset, ECS, physics, and rendering representations.
 
-**Status: proposal only — not implemented or linked into the engine build.** Forma remains an independent, optional geometry-authoring and asset-preparation tool. The C++20 engine does not depend on Forma at runtime, and Forma is not a replacement for the engine's renderer, ECS, physics runtime, or graphics abstraction.
+There is no architectural need for a separate Forma 401a authoring subsystem or an external Forma runtime in this workflow. Any useful mathematical formula or constraint from the Forma proposal belongs as a reusable rule within the engine's generation/validation model—not as a separate tool, dependency, or mandatory offline handoff.
 
-The proposed workflow is an offline handoff: author geometry in Forma, validate and export it using a format supported by the selected Forma release, then pass that asset to a future `engine-assets` importer/cooker. This would happen outside the game runtime and without requiring Rust, Forma, its CLI, MCP service, or WASM wrapper in the shipped game. No Forma source is vendored, no integration is linked into CMake, and no interchange-format compatibility is claimed.
-
-Keep Forma outside the required CMake dependency graph. Before implementing this optional path, verify the selected Forma version's actual export capabilities and licensing, then add reproducible sample assets, documented exporter versions and commands, importer validation, malformed-input tests, and evidence that cooked assets load without Forma installed.
+This describes the intended system direction; it does not claim that an LLM runtime, model connector, structured-output validator, or complete generated-scene pipeline is implemented in the current C++ targets. Those capabilities require explicit implementation and verification before being listed as completed features.
 
 ## Current limitations and next engineering gates
 
@@ -100,7 +98,7 @@ This repository is a **headless engine foundation**, not a completed desktop-ren
 - The editor is a state/model layer, not a dockable graphical application. Scene serialization and live code hot reload are not implemented.
 - Physics provides broad-phase spatial queries and basic integration, not a full collision solver or production rigid-body simulation.
 
-The next substantial engineering gates are a real platform/windowing layer, at least one native graphics backend with an end-to-end rendered frame, asset interchange import with hostile-input coverage, and deeper physics/editor implementations. These should be marked complete only after implementation and repeatable tests demonstrate them.
+The next substantial engineering gates are a real platform/windowing layer, at least one native graphics backend with an end-to-end rendered frame, asset interchange import with hostile-input coverage, and deeper physics/editor implementations. The LLM-directed authoring path also needs a defined structured contract, validation boundary, and deterministic engine-side application path. These should be marked complete only after implementation and repeatable tests demonstrate them.
 
 ## Project documentation
 
