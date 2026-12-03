@@ -8,6 +8,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <iomanip>
 #include <iostream>
@@ -47,7 +48,7 @@ int main() {
     const auto root = registry.create();
     const auto child = registry.create();
     registry.emplace<engine::ecs::LocalTransform>(
-        root, engine::ecs::LocalTransform{{1.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}});
+        root, engine::ecs::LocalTransform{{0.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}});
     registry.emplace<engine::ecs::LocalTransform>(
         child, engine::ecs::LocalTransform{{2.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}});
     registry.emplace<engine::ecs::Hierarchy>(
@@ -69,7 +70,11 @@ int main() {
     std::uint64_t simulation_steps = 0;
     std::uint64_t broadphase_hits = 0;
     std::uint64_t render_graph_passes = 0;
+    std::size_t broadphase_visible_count = 0;
+    std::uint32_t visible_instances = 0;
+    std::uint32_t submitted_instances = 0;
     int graph_stage = 0;
+
     engine::renderer::RenderGraph graph;
     if (!check(
             graph.add_pass({"scene_update", {}, {"world"}, {}, [&] {
@@ -77,30 +82,41 @@ int main() {
                 ++render_graph_passes;
             }}) &&
                 graph.add_pass({"visibility", {"world"}, {"visible"}, {"scene_update"}, [&] {
-                    if (graph_stage == 1) graph_stage = 2;
+                    if (graph_stage == 1) {
+                        graph_stage = 2;
+                        visible_instances = static_cast<std::uint32_t>(broadphase_visible_count);
+                    }
                     ++render_graph_passes;
                 }}) &&
                 graph.add_pass({"opaque", {"visible"}, {"color"}, {"visibility"}, [&] {
-                    if (graph_stage == 2) graph_stage = 3;
+                    if (graph_stage == 2) {
+                        graph_stage = 3;
+                        submitted_instances = visible_instances;
+                    }
                     ++render_graph_passes;
                 }}),
             "render graph pass registration")) {
         return 1;
     }
+
     std::string graph_error;
     if (!check(graph.compile(&graph_error), graph_error.c_str())) return 1;
 
     std::cout << "frame,dt_seconds,root_world_x,child_world_x,body_x,body_vx,"
-                 "broadphase_hits,graph_passes,submitted_frames,simulation_ms,render_ms\n";
+                 "broadphase_hits,draw_instances,graph_passes,submitted_frames,"
+                 "simulation_ms,render_ms\n";
     std::cout << std::fixed << std::setprecision(6);
 
     for (std::uint32_t frame = 1; frame <= frame_limit; ++frame) {
         const auto simulation_start = Clock::now();
 
-        engine::ecs::propagate_transforms(registry);
         body.force = {1.0F, 0.0F, 0.0F};
         engine::physics::integrate(body, static_cast<float>(fixed_dt));
         ++simulation_steps;
+
+        // Physics is the source of truth for the root entity's scene transform.
+        registry.get<engine::ecs::LocalTransform>(root).position = body.position;
+        engine::ecs::propagate_transforms(registry);
 
         const engine::physics::SpatialItem scene_items[] = {
             {root.index(), {{body.position.x - 0.5F, -0.5F, -0.5F},
@@ -114,6 +130,9 @@ int main() {
         };
         const auto hits = spatial_index.query(probe);
         broadphase_hits += hits.size();
+        broadphase_visible_count = hits.size();
+        visible_instances = 0;
+        submitted_instances = 0;
 
         const auto simulation_end = Clock::now();
         const auto render_start = simulation_end;
@@ -123,7 +142,9 @@ int main() {
             !check(graph_stage == 3, "render graph dependency order")) {
             return 1;
         }
-        if (!check(renderer.begin_frame() && renderer.draw(3, 1) && renderer.end_frame(),
+        if (!check(renderer.begin_frame() &&
+                       renderer.draw(3, submitted_instances) &&
+                       renderer.end_frame(),
                    "headless renderer frame submission")) {
             return 1;
         }
@@ -136,13 +157,15 @@ int main() {
         const double render_ms =
             std::chrono::duration<double, std::milli>(render_end - render_start).count();
 
-        if (!check(std::fabs(root_world.m[12] - 1.0F) < 1.0e-4F,
-                   "root world transform translation") ||
-            !check(std::fabs(child_world.m[12] - 3.0F) < 1.0e-4F,
+        if (!check(std::fabs(root_world.m[12] - body.position.x) < 1.0e-4F,
+                   "physics position drives root world transform") ||
+            !check(std::fabs(child_world.m[12] - (body.position.x + 2.0F)) < 1.0e-4F,
                    "parent-child world transform propagation") ||
             !check(finite_vec3(body.position) && finite_vec3(body.velocity),
                    "physics state remains finite") ||
             !check(!hits.empty(), "scene broad-phase query finds the moving body") ||
+            !check(submitted_instances == static_cast<std::uint32_t>(hits.size()),
+                   "broad-phase visibility drives draw instance count") ||
             !check(renderer.frame_count() == frame &&
                        device->submitted_frames() == frame,
                    "renderer and RHI frame counters remain synchronized")) {
@@ -151,9 +174,9 @@ int main() {
 
         std::cout << frame << ',' << fixed_dt << ',' << root_world.m[12] << ','
                   << child_world.m[12] << ',' << body.position.x << ',' << body.velocity.x
-                  << ',' << hits.size() << ',' << render_graph_passes << ','
-                  << device->submitted_frames() << ',' << simulation_ms << ','
-                  << render_ms << '\n';
+                  << ',' << hits.size() << ',' << submitted_instances << ','
+                  << render_graph_passes << ',' << device->submitted_frames() << ','
+                  << simulation_ms << ',' << render_ms << '\n';
 
         editor.profiler().record("simulation", simulation_ms);
         editor.profiler().record("render", render_ms);
