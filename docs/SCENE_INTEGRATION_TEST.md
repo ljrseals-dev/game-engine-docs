@@ -3,12 +3,13 @@
 The `engine_scene_integration` executable is a deterministic, 120-frame integration scene. It connects the existing engine modules rather than testing each module in isolation:
 
 - ECS entities and local/world transform propagation, including a parent-child relationship.
-- Physics force integration and a rebuilt broad-phase spatial index queried around the moving body.
+- Physics force integration updates the root entity's local transform before world-transform propagation.
+- A rebuilt broad-phase spatial index queries around the moving body; the resulting visible-item count is passed through the render graph and becomes the renderer's draw instance count.
 - A dependency-ordered render graph with scene-update, visibility, and opaque stages.
 - Renderer frame recording and submission through the Null RHI backend.
 - Editor entity selection and aggregated profiler samples.
 
-The executable emits one CSV telemetry row per frame to standard output. The columns include fixed timestep, root/child world positions, body position and velocity, broad-phase hit count, render-graph pass executions, submitted-frame count, and measured simulation/render CPU time. It ends with a `SCENE_TEST_PASS` summary only after its subsystem counters and invariants pass.
+The executable emits one CSV telemetry row per frame to standard output. The columns include fixed timestep, root/child world positions, body position and velocity, broad-phase hit count, draw instance count, render-graph pass executions, submitted-frame count, and measured simulation/render CPU time. It ends with a `SCENE_TEST_PASS` summary only after its subsystem counters and invariants pass.
 
 ## Run
 
