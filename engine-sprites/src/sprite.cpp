@@ -10,14 +10,16 @@ namespace {
 [[nodiscard]] std::uint8_t clamp_byte(int value) noexcept {
     return static_cast<std::uint8_t>(std::clamp(value, 0, 255));
 }
-[[nodiscard]] Color modulate(Color source, Color tint, float opacity) noexcept {
-    const float alpha = std::clamp(opacity, 0.0F, 1.0F);
+[[nodiscard]] Color modulate(Color source, Color tint, float opacity,
+                             bool premultiplied) noexcept {
+    const float alpha = std::clamp(opacity, 0.0F, 1.0F) *
+                        static_cast<float>(tint.a) / 255.0F;
+    const float rgb_scale = premultiplied ? alpha : 1.0F;
     return {
-        clamp_byte((static_cast<int>(source.r) * tint.r + 127) / 255),
-        clamp_byte((static_cast<int>(source.g) * tint.g + 127) / 255),
-        clamp_byte((static_cast<int>(source.b) * tint.b + 127) / 255),
-        clamp_byte(static_cast<int>(std::lround(
-            static_cast<float>(source.a) * static_cast<float>(tint.a) / 255.0F * alpha)))
+        clamp_byte(static_cast<int>(std::lround(static_cast<float>(source.r) * tint.r / 255.0F * rgb_scale))),
+        clamp_byte(static_cast<int>(std::lround(static_cast<float>(source.g) * tint.g / 255.0F * rgb_scale))),
+        clamp_byte(static_cast<int>(std::lround(static_cast<float>(source.b) * tint.b / 255.0F * rgb_scale))),
+        clamp_byte(static_cast<int>(std::lround(static_cast<float>(source.a) * alpha)))
     };
 }
 [[nodiscard]] Color blend(Color dst, Color src, BlendMode mode) noexcept {
@@ -64,11 +66,37 @@ Color Palette::lookup(std::uint8_t index) const noexcept {
     return colors[index & 0x0FU];
 }
 
+bool PaletteCycle::configure(std::uint8_t first, std::uint8_t last,
+                             std::uint32_t interval_ms) noexcept {
+    if (first == 0 || first >= last || last >= 16 || interval_ms == 0) return false;
+    first_ = first;
+    last_ = last;
+    interval_ms_ = interval_ms;
+    elapsed_ms_ = 0;
+    return true;
+}
+
+std::uint64_t PaletteCycle::advance(Palette& palette, std::uint32_t delta_ms) noexcept {
+    if (interval_ms_ == 0 || first_ >= last_) return 0;
+    elapsed_ms_ += delta_ms;
+    const std::uint64_t steps = elapsed_ms_ / interval_ms_;
+    elapsed_ms_ %= interval_ms_;
+    const std::uint64_t count = static_cast<std::uint64_t>(last_ - first_) + 1U;
+    const auto shift = static_cast<std::size_t>(steps % count);
+    if (shift != 0) {
+        auto first = palette.colors.begin() + first_;
+        auto last = palette.colors.begin() + static_cast<std::ptrdiff_t>(last_) + 1;
+        std::rotate(first, last - static_cast<std::ptrdiff_t>(shift), last);
+    }
+    return steps;
+}
+
 SpriteTexture SpriteTexture::rgba(std::uint32_t width, std::uint32_t height,
                                   std::span<const Color> pixels) {
     SpriteTexture result;
     if (width == 0 || height == 0 ||
-        static_cast<std::uint64_t>(width) * height != pixels.size()) return result;
+        static_cast<std::uint64_t>(width) * height != pixels.size() ||
+        pixels.size() > std::numeric_limits<std::size_t>::max() / 4U) return result;
     result.width_ = width;
     result.height_ = height;
     result.format_ = PixelFormat::RGBA8;
@@ -98,6 +126,7 @@ SpriteTexture SpriteTexture::indexed4(std::uint32_t width, std::uint32_t height,
 bool SpriteTexture::valid() const noexcept {
     if (width_ == 0 || height_ == 0) return false;
     const std::uint64_t count = static_cast<std::uint64_t>(width_) * height_;
+    if (format_ == PixelFormat::RGBA8 && count > std::numeric_limits<std::uint64_t>::max() / 4U) return false;
     const std::uint64_t expected = format_ == PixelFormat::RGBA8 ? count * 4U : (count + 1U) / 2U;
     return expected == data_.size();
 }
@@ -231,9 +260,23 @@ bool SpriteRenderer::flush() {
         return a.sequence < b.sequence;
     });
     telemetry_.visible = queue_.size();
-    telemetry_.draw_calls = queue_.size();
+    const SpriteTexture* previous_texture = nullptr;
+    const Palette* previous_palette = nullptr;
+    BlendMode previous_blend = BlendMode::Opaque;
+    std::int32_t previous_layer = 0;
+    bool have_batch = false;
     for (const QueuedSprite& queued : queue_) {
-        if (!draw_one(queued.sprite)) return false;
+        const Sprite& sprite = queued.sprite;
+        if (!have_batch || sprite.texture != previous_texture || sprite.palette != previous_palette ||
+            sprite.blend != previous_blend || sprite.layer != previous_layer) {
+            ++telemetry_.draw_calls;
+            previous_texture = sprite.texture;
+            previous_palette = sprite.palette;
+            previous_blend = sprite.blend;
+            previous_layer = sprite.layer;
+            have_batch = true;
+        }
+        if (!draw_one(sprite)) return false;
     }
     queue_.clear();
     return true;
@@ -249,26 +292,40 @@ bool SpriteRenderer::draw_one(const Sprite& sprite) noexcept {
     const auto output_height = static_cast<std::int32_t>(scaled_height);
     const double left = std::floor(sprite.x);
     const double top = std::floor(sprite.y);
-    for (std::int32_t dy = 0; dy < output_height; ++dy) {
-        for (std::int32_t dx = 0; dx < output_width; ++dx) {
-            const double px = left + dx;
-            const double py = top + dy;
+    const double right = left + output_width;
+    const double bottom = top + output_height;
+    const double visible_left = std::max(0.0, left);
+    const double visible_top = std::max(0.0, top);
+    const double visible_right = std::min(static_cast<double>(target_.width_), right);
+    const double visible_bottom = std::min(static_cast<double>(target_.height_), bottom);
+    const std::uint64_t total_pixels = static_cast<std::uint64_t>(output_width) *
+                                       static_cast<std::uint64_t>(output_height);
+    if (visible_left >= visible_right || visible_top >= visible_bottom) {
+        telemetry_.clipped_pixels += total_pixels;
+        return true;
+    }
+    const auto x_begin = static_cast<std::int32_t>(visible_left);
+    const auto y_begin = static_cast<std::int32_t>(visible_top);
+    const auto x_end = static_cast<std::int32_t>(visible_right);
+    const auto y_end = static_cast<std::int32_t>(visible_bottom);
+    const std::uint64_t visible_pixels = static_cast<std::uint64_t>(x_end - x_begin) *
+                                         static_cast<std::uint64_t>(y_end - y_begin);
+    telemetry_.clipped_pixels += total_pixels - visible_pixels;
+    for (std::int32_t py = y_begin; py < y_end; ++py) {
+        for (std::int32_t px = x_begin; px < x_end; ++px) {
             ++telemetry_.pixels_tested;
-            if (px < 0.0 || py < 0.0 || px >= target_.width_ || py >= target_.height_) {
-                ++telemetry_.clipped_pixels;
-                continue;
-            }
-            std::uint32_t sx = static_cast<std::uint32_t>(
-                static_cast<double>(dx) / sprite.scale_x);
-            std::uint32_t sy = static_cast<std::uint32_t>(
-                static_cast<double>(dy) / sprite.scale_y);
+            const std::uint32_t dx = static_cast<std::uint32_t>(static_cast<double>(px) - left);
+            const std::uint32_t dy = static_cast<std::uint32_t>(static_cast<double>(py) - top);
+            std::uint32_t sx = static_cast<std::uint32_t>(static_cast<double>(dx) / sprite.scale_x);
+            std::uint32_t sy = static_cast<std::uint32_t>(static_cast<double>(dy) / sprite.scale_y);
             sx = std::min(sx, sprite.source.width - 1U);
             sy = std::min(sy, sprite.source.height - 1U);
             if (sprite.flip_x) sx = sprite.source.width - 1U - sx;
             if (sprite.flip_y) sy = sprite.source.height - 1U - sy;
             Color source = sprite.texture->sample(sprite.source.x + sx, sprite.source.y + sy, sprite.palette);
             if (sprite.texture->format() == PixelFormat::Indexed4) ++telemetry_.palette_lookups;
-            source = modulate(source, sprite.tint, sprite.opacity);
+            source = modulate(source, sprite.tint, sprite.opacity,
+                              sprite.blend == BlendMode::PremultipliedAlpha);
             if (source.a == 0) {
                 ++telemetry_.transparent_skips;
                 continue;
