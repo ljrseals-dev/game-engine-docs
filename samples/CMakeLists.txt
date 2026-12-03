@@ -1,3 +1,4 @@
-# Samples will be added in Phase 3+
-# Placeholder so the directory is part of the build graph
-add_custom_target(samples_placeholder COMMENT "Samples appear in Phase 3")
+add_executable(engine_smoke engine_smoke.cpp)
+target_link_libraries(engine_smoke PRIVATE engine-renderer engine_options)
+engine_set_strict_warnings(engine_smoke)
+engine_enable_sanitizers(engine_smoke)
