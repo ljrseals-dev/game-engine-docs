@@ -2,11 +2,11 @@
 
 A modular C++20 3D game-engine foundation with a headless, deterministic development path. The repository is deliberately documented so offline LLMs and coding agents can continue engineering work without network access or prior conversation history. The current build includes seven compiled engine modules and a deterministic Null rendering backend; it is not yet a complete desktop or GPU-rendering engine.
 
-**Project version:** 0.1.0  
-**Language:** C++20  
-**Build system:** CMake 3.20+ (CMake Presets require 3.21+)  
-**Primary workflow:** GCC/Clang, CTest, optional AddressSanitizer and UndefinedBehaviorSanitizer  
-**Runtime posture:** headless-capable; no telemetry subsystem or runtime LLM dependency
+- **Project version:** 0.1.0
+- **Language:** C++20
+- **Build system:** CMake 3.20+ (CMake Presets require 3.21+)
+- **Primary workflow:** GCC/Clang, CTest, optional AddressSanitizer and UndefinedBehaviorSanitizer
+- **Runtime posture:** headless-capable; no telemetry subsystem or runtime LLM dependency
 
 ## Current implementation status
 
