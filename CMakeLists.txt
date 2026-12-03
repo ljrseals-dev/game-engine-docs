@@ -18,16 +18,15 @@ include(CompilerWarnings)
 include(Sanitizers)
 include(EngineOptions)
 
-# Core modules (Phase 1/2)
+# Core modules
 add_subdirectory(engine-core)
 add_subdirectory(engine-ecs)
-
-# Later phases (stubs present so the tree is complete)
 add_subdirectory(engine-rhi)
 add_subdirectory(engine-renderer)
 add_subdirectory(engine-physics)
 add_subdirectory(engine-assets)
 add_subdirectory(engine-editor)
+add_subdirectory(engine-sprites)
 
 if(ENGINE_BUILD_TESTS)
     enable_testing()
