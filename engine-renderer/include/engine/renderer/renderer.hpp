@@ -3,6 +3,7 @@
 #include "engine/core/math.hpp"
 #include "engine/rhi/rhi.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <string>
