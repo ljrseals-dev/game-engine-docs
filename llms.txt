@@ -1,0 +1,44 @@
+# llms.txt – Machine-readable index for offline LLMs
+
+name: Engine Workspace
+description: Modular C++20 3D game engine workspace (data-oriented, zero-telemetry)
+language: C++20
+build: CMake 3.20+
+phases_complete: 1,2
+next_phase: 3
+coordinate_system: right-handed Y-up
+depth_range: [0,1]
+license: undecided (original work)
+
+# Primary entry points
+docs/ARCHITECTURE.md
+AGENTS.md
+README.md
+CMakeLists.txt
+
+# Phase-2 complete modules
+engine-core/include/engine/core/math.hpp
+engine-core/include/engine/core/allocator.hpp
+engine-core/include/engine/core/job_system.hpp
+engine-core/include/engine/core/clock.hpp
+engine-ecs/include/engine/ecs/entity.hpp
+engine-ecs/include/engine/ecs/registry.hpp
+engine-ecs/include/engine/ecs/transform.hpp
+
+# Tests that must stay green
+tests/test_math.cpp
+tests/test_allocator.cpp
+tests/test_ecs.cpp
+
+# Later-phase stubs (headers only)
+engine-rhi/include/engine/rhi/rhi.hpp
+engine-renderer/include/engine/renderer/renderer.hpp
+engine-physics/include/engine/physics/physics.hpp
+engine-assets/include/engine/assets/assets.hpp
+engine-editor/include/engine/editor/editor.hpp
+
+# Forbidden
+- network calls at runtime
+- telemetry / analytics SDKs
+- // TODO or incomplete functions
+- changing RH / [0,1] conventions without architecture update
