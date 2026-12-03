@@ -2,6 +2,7 @@
 
 #include "engine/core/math.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
