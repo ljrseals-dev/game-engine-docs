@@ -13,13 +13,13 @@ permissions:
 
 jobs:
   validate-readme:
-    name: Validate README and Forma proposal boundary
+    name: Validate README and offline-agent contract
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Validate README content
+      - name: Validate README and agent-hardening references
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -30,20 +30,24 @@ jobs:
           text = raw.decode("utf-8")
           assert text.endswith("\n"), "README.md must end with a newline"
 
-          heading = "## Proposed Forma Offline Asset Integration"
-          assert text.count(heading) == 1, "Forma proposal heading must appear exactly once"
+          heading = "## Offline LLM and Coding-Agent Hardening"
+          assert text.count(heading) == 1, "Offline-agent hardening heading must appear exactly once"
+          section = text.split(heading, 1)[1].split("\n## ", 1)[0]
+          for required in ("llms.txt", "AGENTS.md", "docs/HEURISTICS.md",
+                           "docs/ARCHITECTURE.md", "no runtime LLM dependency"):
+              assert required in section, f"Missing offline-agent contract reference: {required}"
 
-          section = text.split(heading, 1)[1]
-          assert section.strip(), "Forma proposal section must not be empty"
-          assert "Status: proposal only" in section, "Proposal-only status must remain explicit"
-          assert "required CMake dependency graph" in section, "Forma must remain outside required CMake dependencies"
-          assert "without requiring Rust, Forma" in section, "Runtime must not require Forma"
+          assert "Forma" not in text, "Obsolete Forma subsystem proposal must not remain in README"
+          assert "LLM-directed object, scene, and visual creation" not in text, (
+              "Do not replace the repository's coding-agent objective with a new runtime authoring objective"
+          )
+          assert "[MIT License](LICENSE)" in text, "README must report the repository's declared MIT license"
 
           trailing = [
-              number for number, line in enumerate(section.splitlines(), start=1)
+              number for number, line in enumerate(text.splitlines(), start=1)
               if line.endswith((" ", "\t"))
           ]
-          assert not trailing, f"Trailing whitespace in Forma proposal section lines: {trailing}"
+          assert not trailing, f"Trailing whitespace on README lines: {trailing}"
 
-          print("README validation passed: UTF-8, final newline, unique proposal heading, explicit offline boundary.")
+          print("README validation passed: UTF-8, final newline, offline-agent hardening contract, no obsolete Forma proposal, and MIT license.")
           PY
