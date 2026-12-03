@@ -41,20 +41,25 @@ engine-renderer/include/engine/renderer/renderer.hpp
 engine-physics/include/engine/physics/physics.hpp
 engine-assets/include/engine/assets/assets.hpp
 engine-editor/include/engine/editor/editor.hpp
+engine-sprites/include/engine/sprites/sprite.hpp
 
 # Tests that must stay green
 tests/test_math.cpp
 tests/test_allocator.cpp
 tests/test_ecs.cpp
 tests/test_modules.cpp
+tests/test_sprites.cpp
+samples/scene_integration.cpp
 
 # Current implementation boundary
-- All seven engine modules are compiled CMake targets.
+- All eight engine modules are compiled CMake targets.
 - RHI currently has only the deterministic Null backend.
 - Renderer submission is headless; no visible GPU-rendered frame is implemented.
 - Physics has AABB/BVH broad-phase queries and basic integration, not a full solver.
 - Assets support validated versioned binary mesh serialization, not interchange import/export.
 - Editor is a state/model layer, not a graphical editor application.
+- Sprites support RGBA/Indexed4 CPU compositing, palette cycling and lossy character-art baking; no GPU sprite backend is implemented.
+- The 120-frame headless scene integration test verifies ECS/physics/render-graph/Null-RHI flow and emits diagnostic CSV telemetry; this is not a runtime telemetry subsystem.
 - No runtime LLM/model connector is part of the current engine implementation.
 
 # Agent hardening requirements
