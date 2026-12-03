@@ -13,14 +13,14 @@ int main() {
     palette.colors[2] = {0, 255, 0, 128};
     palette.colors[3] = {0, 0, 255, 255};
 
-    PaletteCycle cycle;
+    Palette cycled = palette;\n    PaletteCycle cycle;
     assert(!cycle.configure(0, 3, 50));
     assert(cycle.configure(1, 3, 50));
-    assert(cycle.advance(palette, 49) == 0);
-    assert(cycle.advance(palette, 51) == 2);
-    assert(palette.colors[1] == Color{0, 255, 0, 128});
-    assert(palette.colors[2] == Color{0, 0, 255, 255});
-    assert(palette.colors[3] == Color{255, 0, 0, 255});
+    assert(cycle.advance(cycled, 49) == 0);
+    assert(cycle.advance(cycled, 51) == 2);
+    assert(cycled.colors[1] == Color{0, 255, 0, 128});
+    assert(cycled.colors[2] == Color{0, 0, 255, 255});
+    assert(cycled.colors[3] == Color{255, 0, 0, 255});
 
     const std::array<std::uint8_t, 2> packed{0x10, 0x21};
     const SpriteTexture indexed = SpriteTexture::indexed4(2, 2, packed);
@@ -84,7 +84,7 @@ int main() {
 
     assert(renderer.flush());
     assert((surface.pixel(1, 1) == Color{0, 0, 255, 255}));
-    assert(surface.pixel(2, 1).r == 255);
+    assert(surface.pixel(2, 1).r >= 127 && surface.pixel(2, 1).r <= 128);
     assert(surface.pixel(2, 1).g >= 127 && surface.pixel(2, 1).g <= 128);
     assert(surface.pixel(2, 1).b >= 126 && surface.pixel(2, 1).b <= 127);
     assert(surface.pixel(1, 2) == palette.colors[1]);
