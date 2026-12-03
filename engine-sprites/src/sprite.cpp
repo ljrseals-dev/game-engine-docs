@@ -25,7 +25,7 @@ namespace {
 [[nodiscard]] Color blend(Color dst, Color src, BlendMode mode) noexcept {
     const int a = src.a;
     if (mode == BlendMode::Opaque) return src;
-    if (mode == BlendMode::ColorKey) return src.a == 0 ? dst : src;
+    if (mode == BlendMode::ColorKey) return {src.r, src.g, src.b, 255};
     if (mode == BlendMode::Additive) {
         return {clamp_byte(dst.r + (src.r * a + 127) / 255),
                 clamp_byte(dst.g + (src.g * a + 127) / 255),
