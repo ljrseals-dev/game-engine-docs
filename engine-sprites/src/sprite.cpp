@@ -24,7 +24,7 @@ namespace {
 }
 [[nodiscard]] Color blend(Color dst, Color src, BlendMode mode) noexcept {
     const int a = src.a;
-    if (mode == BlendMode::Opaque) return src;
+    if (mode == BlendMode::Opaque) return {src.r, src.g, src.b, 255};
     if (mode == BlendMode::ColorKey) return {src.r, src.g, src.b, 255};
     if (mode == BlendMode::Additive) {
         return {clamp_byte(dst.r + (src.r * a + 127) / 255),
@@ -190,10 +190,10 @@ std::uint32_t SpriteAnimation::update(std::uint32_t delta_ms) noexcept {
         elapsed_ms_ = 0;
         if (frame_index_ + 1U < frames_.size()) {
             ++frame_index_;
-            event = frames_[frame_index_].event_id;
+            if (frames_[frame_index_].event_id != 0) event = frames_[frame_index_].event_id;
         } else if (loop_) {
             frame_index_ = 0;
-            event = frames_[frame_index_].event_id;
+            if (frames_[frame_index_].event_id != 0) event = frames_[frame_index_].event_id;
         } else {
             finished_ = true;
             break;
