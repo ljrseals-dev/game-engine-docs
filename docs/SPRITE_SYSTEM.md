@@ -40,3 +40,12 @@ The CPU compositor proves actual pixel output and sprite logic. It is not a GPU 
 ## Telemetry interpretation
 
 draw_calls counts contiguous batches with the same texture, palette, blend mode, and layer after stable layer/order sorting. It is a CPU-side batch estimate, not a count of hardware or GPU commands. Pixel counters describe the CPU reference compositor and are intended for regression tests and scene diagnostics, not performance claims.
+
+
+## Lossy character-art bake
+
+Character source art should be retained losslessly in the asset pipeline; the runtime-facing retro variant is intentionally lossy. SpriteTexture::bake_indexed4 produces a deterministic 4-bpp texture from RGBA source pixels. It supports nearest-neighbour spatial reduction, alpha-threshold transparency, saturation and contrast shaping, a restrained 4x4 ordered-dither pattern, and a configurable pre-quantization sharpening pass. Palette entry zero is reserved; visible colors are mapped to entries 1..15 by nearest RGB distance.
+
+For coherent animation, all frames in a character set must use the same authored palette, bake settings, and pixel-grid dimensions. Ordered dithering is anchored to atlas-local coordinates; random dithering is avoided because it causes temporal shimmer. Use explicit palette ramps for shadow, midtone, highlight, and specular accents. The baker does not invent a palette or replace art direction. Preserve silhouette and facial readability before increasing saturation or sharpening; excessive sharpening can create halos and palette noise.
+
+This is a deliberately lossy asset conversion, not a lossy runtime codec. The RGBA source remains the editable master; the Indexed4 result is the compact retro runtime representation.
