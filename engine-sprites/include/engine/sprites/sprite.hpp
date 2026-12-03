@@ -16,6 +16,16 @@ struct Color {
 };
 
 enum class PixelFormat : std::uint8_t { RGBA8, Indexed4 };
+
+struct SpriteBakeSettings {
+    std::uint32_t output_width = 0;
+    std::uint32_t output_height = 0;
+    std::uint8_t alpha_threshold = 16;
+    float saturation = 1.2F;
+    float contrast = 1.08F;
+    float sharpen = 0.2F;
+    bool ordered_dither = true;
+};
 enum class BlendMode : std::uint8_t {
     Opaque, Alpha, PremultipliedAlpha, Additive, Multiply, Screen, ColorKey
 };
@@ -49,6 +59,10 @@ public:
     // Two 4-bit palette indices per byte; the low nibble is the first pixel.
     [[nodiscard]] static SpriteTexture indexed4(std::uint32_t width, std::uint32_t height,
                                                   std::span<const std::uint8_t> packed_pixels);
+    [[nodiscard]] static SpriteTexture bake_indexed4(
+        std::uint32_t source_width, std::uint32_t source_height,
+        std::span<const Color> source_pixels, const Palette& palette,
+        const SpriteBakeSettings& settings = {});
     [[nodiscard]] bool valid() const noexcept;
     [[nodiscard]] std::uint32_t width() const noexcept { return width_; }
     [[nodiscard]] std::uint32_t height() const noexcept { return height_; }
