@@ -11,3 +11,17 @@ foreach(test_name IN ITEMS math allocator ecs)
     engine_enable_sanitizers(engine_test_${test_name})
     add_test(NAME engine_test_${test_name} COMMAND engine_test_${test_name})
 endforeach()
+
+add_executable(engine_test_modules test_modules.cpp)
+target_link_libraries(engine_test_modules PRIVATE
+    engine-core engine-ecs engine-rhi engine-renderer engine-physics
+    engine-assets engine-editor engine_options
+)
+engine_set_strict_warnings(engine_test_modules)
+if(MSVC)
+    target_compile_options(engine_test_modules PRIVATE /UNDEBUG)
+else()
+    target_compile_options(engine_test_modules PRIVATE -UNDEBUG)
+endif()
+engine_enable_sanitizers(engine_test_modules)
+add_test(NAME engine_test_modules COMMAND engine_test_modules)
