@@ -30,6 +30,27 @@ int main() {
     assert(indexed.sample(0, 0, &palette).a == 0);
     assert(indexed.sample(1, 0, &palette) == palette.colors[1]);
 
+    const std::array<Color, 4> source_art{{
+        {250, 8, 12, 255}, {0, 0, 0, 0},
+        {12, 245, 24, 255}, {10, 20, 250, 255}
+    }};
+    Palette character_palette{};
+    character_palette.colors[1] = {255, 0, 0, 255};
+    character_palette.colors[2] = {0, 255, 0, 255};
+    character_palette.colors[3] = {0, 0, 255, 255};
+    SpriteBakeSettings bake;
+    bake.saturation = 1.0F;
+    bake.contrast = 1.0F;
+    bake.sharpen = 0.0F;
+    bake.ordered_dither = false;
+    const SpriteTexture baked = SpriteTexture::bake_indexed4(2, 2, source_art, character_palette, bake);
+    assert(baked.valid());
+    assert(baked.format() == PixelFormat::Indexed4);
+    assert(baked.sample(0, 0, &character_palette) == character_palette.colors[1]);
+    assert(baked.sample(1, 0, &character_palette).a == 0);
+    assert(baked.sample(0, 1, &character_palette) == character_palette.colors[2]);
+    assert(baked.sample(1, 1, &character_palette) == character_palette.colors[3]);
+
     SpriteAtlas atlas;
     assert(atlas.add({"hero.idle.0", {0, 0, 2, 2}}));
     assert(atlas.find("hero.idle.0") != nullptr);
