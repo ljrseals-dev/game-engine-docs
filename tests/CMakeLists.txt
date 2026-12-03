@@ -1,11 +1,27 @@
-add_executable(engine_tests
-    test_math.cpp
-    test_allocator.cpp
-    test_ecs.cpp
+foreach(test_name IN ITEMS math allocator ecs)
+    add_executable(engine_test_${test_name} test_${test_name}.cpp)
+    target_link_libraries(engine_test_${test_name} PRIVATE engine-core engine-ecs engine_options)
+    engine_set_strict_warnings(engine_test_${test_name})
+    # Each test source owns its own main(); keep assertions enabled in Release.
+    if(MSVC)
+        target_compile_options(engine_test_${test_name} PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(engine_test_${test_name} PRIVATE -UNDEBUG)
+    endif()
+    engine_enable_sanitizers(engine_test_${test_name})
+    add_test(NAME engine_test_${test_name} COMMAND engine_test_${test_name})
+endforeach()
+
+add_executable(engine_test_modules test_modules.cpp)
+target_link_libraries(engine_test_modules PRIVATE
+    engine-core engine-ecs engine-rhi engine-renderer engine-physics
+    engine-assets engine-editor engine_options
 )
-
-target_link_libraries(engine_tests PRIVATE engine-core engine-ecs engine_options)
-engine_set_strict_warnings(engine_tests)
-engine_enable_sanitizers(engine_tests)
-
-add_test(NAME engine_tests COMMAND engine_tests)
+engine_set_strict_warnings(engine_test_modules)
+if(MSVC)
+    target_compile_options(engine_test_modules PRIVATE /UNDEBUG)
+else()
+    target_compile_options(engine_test_modules PRIVATE -UNDEBUG)
+endif()
+engine_enable_sanitizers(engine_test_modules)
+add_test(NAME engine_test_modules COMMAND engine_test_modules)
