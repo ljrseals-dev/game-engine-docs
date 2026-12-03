@@ -123,6 +123,92 @@ SpriteTexture SpriteTexture::indexed4(std::uint32_t width, std::uint32_t height,
     return result;
 }
 
+
+SpriteTexture SpriteTexture::bake_indexed4(
+    std::uint32_t source_width, std::uint32_t source_height,
+    std::span<const Color> source_pixels, const Palette& palette,
+    const SpriteBakeSettings& settings) {
+    SpriteTexture result;
+    const std::uint64_t source_count = static_cast<std::uint64_t>(source_width) * source_height;
+    if (source_width == 0 || source_height == 0 || source_count != source_pixels.size() ||
+        !std::isfinite(settings.saturation) || !std::isfinite(settings.contrast) ||
+        !std::isfinite(settings.sharpen) || settings.saturation < 0.0F ||
+        settings.saturation > 3.0F || settings.contrast < 0.0F ||
+        settings.contrast > 3.0F || settings.sharpen < 0.0F ||
+        settings.sharpen > 1.0F) return result;
+    const std::uint32_t out_width = settings.output_width == 0 ? source_width : settings.output_width;
+    const std::uint32_t out_height = settings.output_height == 0 ? source_height : settings.output_height;
+    const std::uint64_t out_count = static_cast<std::uint64_t>(out_width) * out_height;
+    if (out_width == 0 || out_height == 0 ||
+        out_count > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max() / 2U)) return result;
+
+    constexpr int bayer4[4][4] = {
+        {0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}
+    };
+    const auto source_at = [&](std::uint32_t x, std::uint32_t y) noexcept -> Color {
+        const std::uint32_t sx = std::min(source_width - 1U,
+            static_cast<std::uint32_t>((static_cast<std::uint64_t>(x) * source_width) / out_width));
+        const std::uint32_t sy = std::min(source_height - 1U,
+            static_cast<std::uint32_t>((static_cast<std::uint64_t>(y) * source_height) / out_height));
+        return source_pixels[static_cast<std::size_t>(sy) * source_width + sx];
+    };
+    const auto adjust_channel = [&](float value, float luminance) noexcept {
+        const float saturated = luminance + (value - luminance) * settings.saturation;
+        return std::clamp((saturated - 128.0F) * settings.contrast + 128.0F, 0.0F, 255.0F);
+    };
+
+    result.width_ = out_width;
+    result.height_ = out_height;
+    result.format_ = PixelFormat::Indexed4;
+    result.data_.assign(static_cast<std::size_t>((out_count + 1U) / 2U), 0U);
+    for (std::uint32_t y = 0; y < out_height; ++y) {
+        for (std::uint32_t x = 0; x < out_width; ++x) {
+            const Color center = source_at(x, y);
+            const std::size_t pixel_index = static_cast<std::size_t>(y) * out_width + x;
+            std::uint8_t palette_index = 0;
+            if (center.a >= settings.alpha_threshold) {
+                const Color north = source_at(x, y == 0 ? y : y - 1U);
+                const Color south = source_at(x, std::min(y + 1U, out_height - 1U));
+                const Color west = source_at(x == 0 ? x : x - 1U, y);
+                const Color east = source_at(std::min(x + 1U, out_width - 1U), y);
+                const float k = settings.sharpen;
+                const float channels_raw[3] = {
+                    center.r * (1.0F + 4.0F * k) - k * (north.r + south.r + west.r + east.r),
+                    center.g * (1.0F + 4.0F * k) - k * (north.g + south.g + west.g + east.g),
+                    center.b * (1.0F + 4.0F * k) - k * (north.b + south.b + west.b + east.b)
+                };
+                const float luminance = 0.2126F * channels_raw[0] +
+                                        0.7152F * channels_raw[1] + 0.0722F * channels_raw[2];
+                float channels[3] = {
+                    adjust_channel(channels_raw[0], luminance),
+                    adjust_channel(channels_raw[1], luminance),
+                    adjust_channel(channels_raw[2], luminance)
+                };
+                if (settings.ordered_dither) {
+                    const float offset = (static_cast<float>(bayer4[y & 3U][x & 3U]) - 7.5F) * 1.25F;
+                    for (float& channel : channels) channel = std::clamp(channel + offset, 0.0F, 255.0F);
+                }
+                std::uint32_t best_distance = std::numeric_limits<std::uint32_t>::max();
+                for (std::uint8_t candidate = 1; candidate < 16; ++candidate) {
+                    const Color color = palette.colors[candidate];
+                    const int dr = static_cast<int>(std::lround(channels[0])) - color.r;
+                    const int dg = static_cast<int>(std::lround(channels[1])) - color.g;
+                    const int db = static_cast<int>(std::lround(channels[2])) - color.b;
+                    const std::uint32_t distance = static_cast<std::uint32_t>(dr * dr + dg * dg + db * db);
+                    if (distance < best_distance) {
+                        best_distance = distance;
+                        palette_index = candidate;
+                    }
+                }
+            }
+            const std::size_t byte_index = pixel_index / 2U;
+            if ((pixel_index & 1U) == 0U) result.data_[byte_index] = palette_index;
+            else result.data_[byte_index] |= static_cast<std::uint8_t>(palette_index << 4U);
+        }
+    }
+    return result;
+}
+
 bool SpriteTexture::valid() const noexcept {
     if (width_ == 0 || height_ == 0) return false;
     const std::uint64_t count = static_cast<std::uint64_t>(width_) * height_;
