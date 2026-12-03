@@ -36,12 +36,12 @@ These results describe the supplied archive baseline. They are not a substitute 
 
 ### GitHub branch verification
 
-The branch CI identified and drove fixes for:
-- Multiple test sources defining `main()` being linked into one executable.
-- Linear allocator requests not honoring alignments greater than the backing allocation's original 16-byte alignment.
-- Placeholder RHI, renderer, physics, asset, and editor headers that did not declare the implementation APIs.
+CI run `47223149910` on commit `e7b81faa1d32cbe127580a19a8417ffe9ac61cdb` passed all three configurations:
+- Debug / GCC: configure, build, and 4/4 CTest tests passed.
+- Debug + ASan/UBSan / GCC: configure, build, and 4/4 CTest tests passed.
+- Release / GCC: configure, build, and 4/4 CTest tests passed.
 
-The latest branch CI result is pending. Do not treat the branch as verified until Debug, Debug+ASan/UBSan, Release, and README validation pass on the same head commit.
+README validation run `47223149845` also passed on the same commit. Earlier failed runs identified the duplicate-main linker configuration, allocator alignment defect, incomplete placeholder module APIs, and JobSystem stack-use-after-return; the corresponding source and test changes are included in the passing head.
 
 ## Explicit implementation boundary
 
