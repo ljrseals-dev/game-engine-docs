@@ -7,7 +7,7 @@
 
 ## Current milestone
 
-<badge>Milestone A — PARTIAL / NOT VERIFIED</badge>
+**Milestone A — PARTIAL / NOT VERIFIED**
 
 The first audit documentation set has been added under `docs/audit/`. It records the observed repository baseline and explicitly marks incomplete inspection and unrun verification. This is not acceptance of Milestone A.
 
