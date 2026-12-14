@@ -74,7 +74,7 @@ Not implemented: encryption at rest, multi-user RBAC, secure remote access, witn
 python -m unittest discover -s tests -v
 ```
 
-The current suite contains 18 unit/CLI tests. The GitHub Actions matrix runs Python 3.11, 3.12, and 3.13. Editable package installation uses the PEP 517 setuptools build backend declared in `pyproject.toml`; for a source-only/offline run, use the `PYTHONPATH=.` invocation above instead of installing the package.
+The current suite contains 19 unit/CLI tests. On POSIX, initialization refuses an existing workspace directory that grants group/other permissions; restrict it (for example, `chmod 700 ./private-workspace`) before initialization. The GitHub Actions matrix runs Python 3.11, 3.12, and 3.13. Editable package installation uses the PEP 517 setuptools build backend declared in `pyproject.toml`; for a source-only/offline run, use the `PYTHONPATH=.` invocation above instead of installing the package.
 
 The fictional-only training fixture is at `demo/fictional-case.json`. It is a static sample and is not automatically loaded into a live workspace.
 
