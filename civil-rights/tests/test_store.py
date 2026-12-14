@@ -19,6 +19,14 @@ class StoreTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
+    @unittest.skipUnless(os.name == "posix", "POSIX permission semantics required")
+    def test_reject_insecure_existing_workspace_permissions(self) -> None:
+        insecure_root = self.root.parent / "insecure-workspace"
+        insecure_root.mkdir()
+        insecure_root.chmod(0o755)
+        with self.assertRaises(RuntimeError):
+            Store(insecure_root).initialize()
+
     def test_schema_version_is_current(self) -> None:
         with self.store.connection() as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
