@@ -188,7 +188,7 @@ class Store:
         root_existed = self.root.exists()
         if root_existed:
             root_mode = stat.S_IMODE(self.root.stat().st_mode)
-            if root_mode & 0o077:
+            if os.name == "posix" and root_mode & 0o077:
                 raise RuntimeError(
                     f"workspace permissions are too broad ({oct(root_mode)}); "
                     "restrict the workspace directory to its owner (for example chmod 700)"
