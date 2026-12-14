@@ -7,6 +7,8 @@ The first local CLI stores data in SQLite.
 - **Evidence:** immutable acquisition record linking the case and optional incident to a content-addressed copy, original filename, byte size, SHA-256 digest, receipt time, source description, acquisition method, custodian, authentication/corroboration states, and limitations.
 - **Rights issue:** a non-adjudicative worksheet for a potentially implicated right, legal test, classification, missing information, defenses, jurisdiction notes, attorney-review requirement, and source citation when a user records a court disposition. Supporting and contradictory evidence links are stored separately.
 - **Custody event:** append-only event for an evidence item, linked by a per-item SHA-256 hash chain.
+- **Public-records request:** immutable case-linked record for agency, submission date, subject, legal basis, scope, and user-supplied response deadline.
+- **Public-records event:** append-only response-history item for acknowledgement, clarification, fee notice, partial/final response, denial, appeal, redactions, exemptions, appeal status, and optional received-evidence link. Events use a per-request SHA-256 hash chain.
 - **Audit event:** append-only workspace event, linked by a global SHA-256 hash chain.
 
 SQLite uses `PRAGMA user_version` for schema migration tracking. Version 2 adds the adjudication-source field to rights issue records; initialization checks existing columns before applying the migration.
