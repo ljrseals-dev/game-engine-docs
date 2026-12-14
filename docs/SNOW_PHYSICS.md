@@ -8,7 +8,7 @@ Public API: `engine/physics/snow.hpp`; implementation: `engine-physics/src/snow.
 
 ## Physical model
 
-The solver uses the repository's right-handed Y-up world convention. It models:
+The solver uses the repository's right-handed Y-up world convention. For sub-zero snow, sensible warming follows the closed-form lumped-capacitance solution. When air is at or below 0 °C, snow approaches the air temperature without melting. When air is above 0 °C, the solver computes the time to reach the melting point and applies latent heat only during the remaining substep. It models:
 
 - Sensible heating of sub-zero snow using (c_{ice}=2100\;J/(kg\cdot K)).
 - Latent melting using (L_f=334000\;J/kg).
