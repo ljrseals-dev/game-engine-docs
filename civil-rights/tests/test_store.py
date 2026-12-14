@@ -151,6 +151,26 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(issue["attorney_review_required"], 1)
         self.assertTrue(self.store.verify_audit_chains()[0])
 
+    def test_court_classification_requires_source_and_review(self) -> None:
+        with self.assertRaises(ValueError):
+            self.store.create_legal_issue(
+                self.case_id, "Fourth Amendment", "Controlling test",
+                "COURT_FOUND_VIOLATION", "tester",
+            )
+        with self.assertRaises(ValueError):
+            self.store.create_legal_issue(
+                self.case_id, "Fourth Amendment", "Controlling test",
+                "COURT_FOUND_VIOLATION", "tester",
+                adjudication_source="Fictional Court, No. 00-000 (fictional)",
+                attorney_review_required=False,
+            )
+        issue_id = self.store.create_legal_issue(
+            self.case_id, "Fourth Amendment", "Controlling test",
+            "COURT_FOUND_VIOLATION", "tester",
+            adjudication_source="Fictional Court, No. 00-000 (fictional)",
+        )
+        self.assertEqual(self.store.list_legal_issues(self.case_id)[0]["id"], issue_id)
+
     def test_reject_incident_from_another_case(self) -> None:
         other_case = self.store.create_case("Other fictional case", "Unknown", "tester")
         other_incident = self.store.add_incident(other_case, "Other event", "tester")
