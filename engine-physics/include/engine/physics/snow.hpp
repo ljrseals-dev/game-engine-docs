@@ -88,6 +88,7 @@ struct FrameInput {
     double air_temperature_c{};
     double heat_transfer_w_m2_k{10.0};
     engine::core::Vec3 wind_m_s{};
+    engine::core::Vec3 snow_patch_position_m{};
 };
 
 struct FrameOutput {
