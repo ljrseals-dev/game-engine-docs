@@ -74,6 +74,8 @@ Not implemented: encryption at rest, multi-user RBAC, secure remote access, witn
 python -m unittest discover -s tests -v
 ```
 
+The current suite contains 18 unit/CLI tests. The GitHub Actions matrix runs Python 3.11, 3.12, and 3.13. Editable package installation uses the PEP 517 setuptools build backend declared in `pyproject.toml`; for a source-only/offline run, use the `PYTHONPATH=.` invocation above instead of installing the package.
+
 The fictional-only training fixture is at `demo/fictional-case.json`. It is a static sample and is not automatically loaded into a live workspace.
 
 All tests must be run before describing the implementation as verified. The GitHub workflow added for this subtree runs the suite on pushes and pull requests.
