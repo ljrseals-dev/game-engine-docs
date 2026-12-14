@@ -579,7 +579,7 @@ class Store:
             )]
             for request in requests:
                 request["events"] = [dict(row) for row in db.execute(
-                    "SELECT * FROM public_records_events WHERE request_id=? ORDER BY event_date,rowid",
+                    "SELECT * FROM public_records_events WHERE request_id=? ORDER BY rowid",
                     (request["id"],),
                 )]
                 request["current_status"] = (
@@ -618,7 +618,7 @@ class Store:
                 "SELECT * FROM public_records_requests WHERE case_id=? ORDER BY request_date", (case_id,))]
             for request in records_requests:
                 request["events"] = [dict(x) for x in db.execute(
-                    "SELECT * FROM public_records_events WHERE request_id=? ORDER BY event_date,rowid",
+                    "SELECT * FROM public_records_events WHERE request_id=? ORDER BY rowid",
                     (request["id"],))]
             for issue in issues:
                 issue["evidence_links"] = [dict(x) for x in db.execute(
