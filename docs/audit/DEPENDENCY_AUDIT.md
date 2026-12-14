@@ -13,7 +13,7 @@
 - Ninja-based Debug, sanitized Debug, and Release presets.
 - Tests and samples enabled by default.
 
-The directly inspected top-level and selected module CMake files showed no FetchContent declaration or required external package lookup. This is not a complete dependency finding because all module CMake files, workflow scripts, addon subtrees, and source includes have not yet been inspected.
+All eight module CMake files and the top-level CMake helper files were inspected; no FetchContent declaration or required external package lookup was found. A static scan of all 59 text files found no direct URL/network/process-launch use. The binary add-on archive is pending extraction review.
 
 ## External runtime/build dependencies
 
@@ -23,7 +23,10 @@ The directly inspected top-level and selected module CMake files showed no Fetch
 | CMake | Required build system | OBSERVED |
 | Ninja | Used by checked-in presets | OBSERVED |
 | GCC/Clang/MSVC | Compiler families referenced by warning configuration | DOCUMENTED |
-| Third-party libraries | No complete inventory yet | UNVERIFIED |
+| Third-party C++ libraries | None declared in the inspected CMake files | NOT_OBSERVED |
+| Python runtime dependencies | None (`dependencies = []`; Python stdlib + SQLite + hashlib) | IMPLEMENTED |
+| Python build backend | `setuptools>=68` via PEP 517 | BUILD-TIME DEPENDENCY |
+| Archived add-on dependencies | Pending ZIP extraction | UNVERIFIED |
 | Database engine | None observed for civil-rights project | NOT_IMPLEMENTED |
 | Crypto library for SHA-256/encryption | None observed for civil-rights project | NOT_IMPLEMENTED |
 | PDF/HTML/CSV/JSON export libraries | None observed for civil-rights project | NOT_IMPLEMENTED |
