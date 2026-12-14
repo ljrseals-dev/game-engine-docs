@@ -7,6 +7,8 @@ import shutil
 import sqlite3
 import stat
 import uuid
+from contextlib import contextmanager
+from typing import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -118,6 +120,7 @@ class Store:
         self.originals = self.root / "evidence" / "originals"
 
     def initialize(self) -> None:
+        root_existed = self.root.exists()
         self.originals.mkdir(parents=True, exist_ok=True)
         db = sqlite3.connect(self.db_path)
         try:
@@ -127,7 +130,9 @@ class Store:
         finally:
             db.close()
         try:
-            os.chmod(self.root, 0o700)
+            if not root_existed:
+                os.chmod(self.root, 0o700)
+            os.chmod(self.root / "evidence", 0o700)
             os.chmod(self.originals, 0o700)
         except OSError:
             pass
@@ -140,6 +145,15 @@ class Store:
         db.execute("PRAGMA foreign_keys = ON")
         db.execute("PRAGMA busy_timeout = 5000")
         return db
+
+    @contextmanager
+    def connection(self) -> Iterator[sqlite3.Connection]:
+        db = self.connect()
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
 
     def _append_audit(self, db: sqlite3.Connection, action: str,
                       actor: str, subject_id: str, details: str) -> None:
@@ -165,7 +179,7 @@ class Store:
         if not title.strip() or not jurisdiction.strip() or not actor.strip():
             raise ValueError("title, jurisdiction, and actor are required")
         case_id = str(uuid.uuid4())
-        with self.connect() as db:
+        with self.connection() as db:
             db.execute(
                 "INSERT INTO cases(id,title,jurisdiction,created_at) VALUES(?,?,?,?)",
                 (case_id, title.strip(), jurisdiction.strip(), utc_now()),
