@@ -229,12 +229,6 @@ class Store:
                         acquisition_method: str, custodian: str, actor: str,
                         incident_id: str | None = None, limitations: str = "") -> tuple[str, str]:
         source_file = source_file.expanduser()
-        try:
-            source_stat = source_file.lstat()
-        except OSError as exc:
-            raise ValueError(f"cannot inspect source file: {exc}") from exc
-        if stat.S_ISLNK(source_stat.st_mode) or not stat.S_ISREG(source_stat.st_mode):
-            raise ValueError("evidence source must be a regular, non-symlink file")
         if not all(x.strip() for x in (source_description, acquisition_method, custodian, actor)):
             raise ValueError("source description, acquisition method, custodian, and actor are required")
         evidence_id = str(uuid.uuid4())
@@ -242,8 +236,12 @@ class Store:
         digest = hashlib.sha256()
         size = 0
         try:
-            with source_file.open("rb") as src, temp_path.open("xb") as dst:
+            source_flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+            source_fd = os.open(source_file, source_flags)
+            with os.fdopen(source_fd, "rb") as src, temp_path.open("xb") as dst:
                 before = os.fstat(src.fileno())
+                if not stat.S_ISREG(before.st_mode):
+                    raise ValueError("evidence source must be a regular, non-symlink file")
                 while chunk := src.read(1024 * 1024):
                     digest.update(chunk)
                     size += len(chunk)
@@ -257,7 +255,10 @@ class Store:
                 raise ValueError("source file changed during acquisition; retry with a stable source")
             sha256 = digest.hexdigest()
             destination = self.originals / sha256
-            if destination.exists():
+            if destination.exists() or destination.is_symlink():
+                destination_stat = destination.lstat()
+                if stat.S_ISLNK(destination_stat.st_mode) or not stat.S_ISREG(destination_stat.st_mode):
+                    raise RuntimeError("content-addressed evidence path is not a regular file")
                 existing_hash, existing_size = digest_file(destination)
                 if existing_hash != sha256 or existing_size != size:
                     raise RuntimeError("existing content-addressed evidence file failed verification")
@@ -327,6 +328,20 @@ class Store:
         ok = actual_hash == row["sha256"] and actual_size == row["size_bytes"]
         return ok, actual_hash
 
+    def record_custody_event(self, evidence_id: str, action: str,
+                             actor: str, details: str = "") -> None:
+        allowed = {"ACCESSED", "TRANSFERRED", "COPIED", "ANNOTATED_WORKING_COPY_CREATED",
+                   "RETURNED", "OTHER"}
+        if action not in allowed:
+            raise ValueError(f"action must be one of {sorted(allowed)}")
+        if not actor.strip():
+            raise ValueError("actor is required")
+        with self.connection() as db:
+            if db.execute("SELECT 1 FROM evidence WHERE id=?", (evidence_id,)).fetchone() is None:
+                raise ValueError("evidence item not found")
+            self._append_custody(db, evidence_id, action, actor, details)
+            self._append_audit(db, "EVIDENCE_" + action, actor, evidence_id, details)
+
     def timeline(self, case_id: str) -> list[sqlite3.Row]:
         with self.connect() as db:
             if db.execute("SELECT 1 FROM cases WHERE id=?", (case_id,)).fetchone() is None:
@@ -365,7 +380,10 @@ class Store:
                     "SELECT * FROM custody_events WHERE evidence_id=? ORDER BY rowid",
                     (evidence["id"],)
                 )
-                for row in rows:
+                custody_rows = list(rows)
+                if not custody_rows:
+                    errors.append(f"missing custody record for evidence {evidence['id']}")
+                for row in custody_rows:
                     payload = {"evidence_id": row["evidence_id"], "action": row["action"],
                                "actor": row["actor"], "occurred_at": row["occurred_at"],
                                "details": row["details"], "previous_hash": row["previous_hash"]}
