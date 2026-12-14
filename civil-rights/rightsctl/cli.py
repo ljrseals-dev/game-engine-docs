@@ -87,6 +87,8 @@ def build_parser() -> argparse.ArgumentParser:
     issue_add.add_argument("--missing-information", default="")
     issue_add.add_argument("--potential-defenses", default="")
     issue_add.add_argument("--jurisdiction-notes", default="")
+    issue_add.add_argument("--adjudication-source", default="",
+                            help="required citation/URL when recording a court finding")
     issue_add.add_argument("--attorney-review-not-required", action="store_false",
                            dest="attorney_review_required", default=True)
     issue_sub.add_parser("list").add_argument("--case-id", required=True)
@@ -158,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.incident_id, args.supporting_evidence_id,
                 args.contradictory_evidence_id, args.missing_information,
                 args.potential_defenses, args.jurisdiction_notes,
-                args.attorney_review_required,
+                args.attorney_review_required, args.adjudication_source,
             )
             print(issue_id)
             print("NOTE: issue classification is a research record, not a legal finding.")
@@ -168,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{item['id']} [{item['classification']}] {item['right_potentially_implicated']}")
                 print(f"  legal_test={item['legal_test']}")
                 print(f"  attorney_review_required={bool(item['attorney_review_required'])}")
+                if item["adjudication_source"]:
+                    print(f"  adjudication_source={item['adjudication_source']}")
                 print(f"  evidence_links={item['evidence_links']}")
             return 0
         if args.command == "timeline":
