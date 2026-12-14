@@ -27,6 +27,19 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(len(self.store.timeline(self.case_id)), 1)
         self.assertEqual(self.store.timeline(self.case_id)[0]["id"], incident)
 
+    def test_exact_time_requires_timezone_context(self) -> None:
+        with self.assertRaises(ValueError):
+            self.store.add_incident(
+                self.case_id, "ambiguous exact time", "tester",
+                occurred_at="2026-01-01T12:00:00", time_precision="EXACT",
+            )
+        incident = self.store.add_incident(
+            self.case_id, "exact local time", "tester",
+            occurred_at="2026-01-01T12:00:00", time_precision="EXACT",
+            timezone_name="America/Chicago",
+        )
+        self.assertEqual(self.store.timeline(self.case_id)[0]["id"], incident)
+
     def test_unknown_time_does_not_invent_timestamp(self) -> None:
         self.store.add_incident(self.case_id, "Date not known", "tester")
         row = self.store.timeline(self.case_id)[0]
