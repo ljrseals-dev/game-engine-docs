@@ -16,12 +16,12 @@ A modular C++20 3D game-engine foundation with a headless, deterministic develop
 | `engine-ecs` | Generational entities, sparse-set component storage, transform hierarchy/propagation | ECS foundation |
 | `engine-rhi` | Resource descriptions, host-visible buffers/textures, command recording, swapchain state, device API, deterministic Null backend | Null backend only; no native GPU backend |
 | `engine-renderer` | Camera matrices, dependency-ordered render graph, frame recording and RHI submission | Headless submission; no visible rendering |
-| `engine-physics` | AABB overlap/ray tests, median-split BVH, basic integration, reduced-order snow melt/water accounting/LOD/optics | Snow CPU solver; not a full collision or snowpack solver |
+| `engine-physics` | AABB overlap/ray tests, median-split BVH, basic integration, reduced-order snow, volcanic, swamp, crystal and tundra solvers with conservation ledgers and video-facing LOD helpers | CPU reference solvers; not full CFD, geomechanics or a GPU renderer |
 | `engine-assets` | Validated mesh data and versioned, checksummed little-endian binary mesh serialization | No glTF/OBJ/other interchange importer |
 | `engine-editor` | Panel state, generational entity selection, profiler sample aggregation | State/model layer; no graphical editor UI |
 | `engine-sprites` | RGBA and Indexed4 textures, palette cycling, sprite atlases/animation, CPU compositing, lossy character-art baking | CPU reference compositor; no GPU sprite backend |
 
-The modules are compiled targets, not merely roadmap labels. The repository includes independent CTest executables, a 120-frame headless scene integration test, a headless smoke sample, and a reduced-order snow simulation sample. The snow physics test covers water conservation, LOD continuity, melt scaling, Fresnel limits, static-camera NaN checks, no-bake metadata rejection, and the hero-area cap.
+The modules are compiled targets, not merely roadmap labels. The repository includes independent CTest executables, a 120-frame headless scene integration test, a headless smoke sample, and a reduced-order snow simulation sample. The snow physics test covers water conservation, LOD continuity, melt scaling, Fresnel limits, static-camera NaN checks, no-bake metadata rejection, and the hero-area cap. The environment solver test covers volcanic heat falloff, swamp Tate/Stokes models, crystal Fresnel/birefringence limits, tundra phase-change pressure, per-environment conservation, video LOD and 10,000 static-camera frames.
 
 ## Build and test
 
@@ -75,11 +75,11 @@ Useful options:
 Focused snow verification:
 
 ```sh
-ctest --test-dir build --output-on-failure -R snow
+ctest --test-dir build --output-on-failure -R 'snow|environment_solvers'
 ./build/samples/engine_snow_scene
 ```
 
-See [Build Configuration](docs/BUILD_CONFIGURATION.md), [Snow Physics](docs/SNOW_PHYSICS.md), and [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
+See [Build Configuration](docs/BUILD_CONFIGURATION.md), [Snow Physics](docs/SNOW_PHYSICS.md), [Reduced-Order Environments and Video Solvers](docs/REDUCED_ORDER_ENVIRONMENTS.md), and [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
 
 ## CI
 
