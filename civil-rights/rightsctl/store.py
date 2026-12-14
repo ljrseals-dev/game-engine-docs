@@ -186,6 +186,13 @@ class Store:
 
     def initialize(self) -> None:
         root_existed = self.root.exists()
+        if root_existed:
+            root_mode = stat.S_IMODE(self.root.stat().st_mode)
+            if root_mode & 0o077:
+                raise RuntimeError(
+                    f"workspace permissions are too broad ({oct(root_mode)}); "
+                    "restrict the workspace directory to its owner (for example chmod 700)"
+                )
         self.originals.mkdir(parents=True, exist_ok=True)
         db = sqlite3.connect(self.db_path)
         try:
@@ -208,6 +215,7 @@ class Store:
         try:
             if not root_existed:
                 os.chmod(self.root, 0o700)
+            os.chmod(self.db_path, 0o600)
             os.chmod(self.root / "evidence", 0o700)
             os.chmod(self.originals, 0o700)
         except OSError:
