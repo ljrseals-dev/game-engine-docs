@@ -261,7 +261,7 @@ class Store:
         return case_id
 
     def list_cases(self) -> list[sqlite3.Row]:
-        with self.connect() as db:
+        with self.connection() as db:
             return list(db.execute("SELECT * FROM cases ORDER BY created_at,id"))
 
     def add_incident(self, case_id: str, description: str, actor: str,
@@ -283,7 +283,7 @@ class Store:
             if time_precision == "EXACT" and parsed_time.utcoffset() is None and not timezone_name:
                 raise ValueError("EXACT timestamps require a UTC offset or explicit timezone")
         incident_id = str(uuid.uuid4())
-        with self.connect() as db:
+        with self.connection() as db:
             case = db.execute("SELECT id FROM cases WHERE id=?", (case_id,)).fetchone()
             if case is None:
                 raise ValueError("case does not exist")
@@ -344,7 +344,7 @@ class Store:
                 except OSError:
                     pass
             stored_path = str(destination.relative_to(self.root))
-            with self.connect() as db:
+            with self.connection() as db:
                 if db.execute("SELECT 1 FROM cases WHERE id=?", (case_id,)).fetchone() is None:
                     raise ValueError("case does not exist")
                 if incident_id and db.execute(
@@ -392,7 +392,7 @@ class Store:
         )
 
     def verify_evidence(self, evidence_id: str) -> tuple[bool, str]:
-        with self.connect() as db:
+        with self.connection() as db:
             row = db.execute("SELECT * FROM evidence WHERE id=?", (evidence_id,)).fetchone()
         if row is None:
             raise ValueError("evidence item not found")
@@ -588,7 +588,7 @@ class Store:
         return requests
 
     def timeline(self, case_id: str) -> list[sqlite3.Row]:
-        with self.connect() as db:
+        with self.connection() as db:
             if db.execute("SELECT 1 FROM cases WHERE id=?", (case_id,)).fetchone() is None:
                 raise ValueError("case does not exist")
             return list(db.execute(
@@ -601,7 +601,7 @@ class Store:
             ))
 
     def export_case(self, case_id: str) -> dict[str, Any]:
-        with self.connect() as db:
+        with self.connection() as db:
             case = db.execute("SELECT * FROM cases WHERE id=?", (case_id,)).fetchone()
             if case is None:
                 raise ValueError("case does not exist")
@@ -631,7 +631,7 @@ class Store:
 
     def verify_audit_chains(self) -> tuple[bool, list[str]]:
         errors: list[str] = []
-        with self.connect() as db:
+        with self.connection() as db:
             for evidence in db.execute("SELECT id FROM evidence ORDER BY id"):
                 previous = "0" * 64
                 rows = db.execute(
