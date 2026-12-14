@@ -1,5 +1,6 @@
 #include "engine/physics/environment_solvers.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <iostream>
