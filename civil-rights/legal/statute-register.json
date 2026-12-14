@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "research_date": "2026-12-13",
+  "status": "INITIAL_OFFICIAL_SOURCE_CATALOG; ELEMENTS_AND_APPLICABILITY_REQUIRE_ATTORNEY_REVIEW",
+  "authorities": [
+    {
+      "citation": "18 U.S.C. § 241",
+      "title": "Conspiracy against rights",
+      "url": "https://uscode.house.gov/us/usc/119-124/t18/s241/",
+      "authority_type": "FEDERAL_CRIMINAL_STATUTE",
+      "scope_note": "Requires proof of the statutory agreement and purpose to interfere with a federally secured right; criminal prosecution is by the United States. Do not infer conspiracy from parallel conduct or association.",
+      "element_analysis": "NOT COMPLETED",
+      "defenses_and_jurisdiction": "NOT COMPLETED",
+      "status": "SOURCE_LINK_VERIFIED"
+    },
+    {
+      "citation": "18 U.S.C. § 242",
+      "title": "Deprivation of rights under color of law",
+      "url": "https://uscode.house.gov/us/usc/t18/s242/",
+      "authority_type": "FEDERAL_CRIMINAL_STATUTE",
+      "scope_note": "Willfulness, color of law, and deprivation of a right secured by federal law are central. DOJ states racial animus is not required. Criminal charging decisions belong to federal prosecutors.",
+      "element_analysis": "PARTIAL SOURCE REVIEW",
+      "defenses_and_jurisdiction": "NOT COMPLETED",
+      "status": "SOURCE_LINK_VERIFIED"
+    },
+    {
+      "citation": "18 U.S.C. § 245",
+      "title": "Federally protected activities",
+      "url": "https://uscode.house.gov/us/usc/t18/s245/",
+      "authority_type": "FEDERAL_CRIMINAL_STATUTE",
+      "scope_note": "Covers specified federally protected activities and statutory protected classes/contexts; force or threat of force and statutory certification requirements matter. Not a general civil-rights catch-all.",
+      "element_analysis": "NOT COMPLETED",
+      "defenses_and_jurisdiction": "NOT COMPLETED",
+      "status": "SOURCE_LINK_VERIFIED"
+    },
+    {
+      "citation": "18 U.S.C. § 1512",
+      "title": "Tampering with a witness, victim, or an informant",
+      "url": "https://uscode.house.gov/us/usc/t18/partI-chapter73.html",
+      "authority_type": "FEDERAL_CRIMINAL_STATUTE",
+      "scope_note": "Complex subsections define distinct conduct, intent, and federal proceeding/communication predicates. The statute must be read subsection-by-subsection; a disputed or missing record alone does not establish an offense.",
+      "element_analysis": "NOT COMPLETED",
+      "defenses_and_jurisdiction": "NOT COMPLETED",
+      "status": "OFFICIAL_CHAPTER_SOURCE_VERIFIED"
+    },
+    {
+      "citation": "18 U.S.C. § 1519",
+      "title": "Destruction, alteration, or falsification of records in Federal investigations and bankruptcy",
+      "url": "https://uscode.house.gov/us/usc/t18/partI-chapter73.html",
+      "authority_type": "FEDERAL_CRIMINAL_STATUTE",
+      "scope_note": "The statutory text requires knowing conduct and intent to impede, obstruct, or influence a matter within federal department/agency jurisdiction or a Title 11 case, or in relation to/contemplation of such a matter. It is not a generic evidence-destruction statute for every local incident.",
+      "element_analysis": "PARTIAL SOURCE REVIEW",
+      "defenses_and_jurisdiction": "Federal-jurisdiction and intent predicates require case-specific analysis.",
+      "status": "OFFICIAL_CHAPTER_SOURCE_VERIFIED"
+    },
+    {
+      "citation": "34 U.S.C. § 12601",
+      "title": "Cause of action / Police pattern or practice",
+      "url": "https://uscode.house.gov/us/usc/t34/subtitleI-chapter121.html",
+      "authority_type": "FEDERAL_CIVIL_ENFORCEMENT_STATUTE",
+      "scope_note": "DOJ Attorney General enforcement authority concerning patterns or practices by law-enforcement agencies; do not represent it as an individual private damages cause of action.",
+      "element_analysis": "NOT COMPLETED",
+      "defenses_and_jurisdiction": "NOT COMPLETED",
+      "status": "OFFICIAL_CHAPTER_SOURCE_VERIFIED"
+    },
+    {
+      "citation": "42 U.S.C. § 1985",
+      "title": "Conspiracy to interfere with civil rights",
+      "url": "https://uscode.house.gov/us/usc/119-134/t42/s1985/",
+      "authority_type": "FEDERAL_CIVIL_STATUTE",
+      "scope_note": "Contains distinct subsections and elements; conspiracy, purpose, protected right/class where required, act in furtherance, injury, and causation must be evaluated under controlling precedent.",
+      "element_analysis": "NOT COMPLETED",
+      "defenses_and_jurisdiction": "NOT COMPLETED",
+      "status": "SOURCE_LINK_VERIFIED"
+    },
+    {
+      "citation": "42 U.S.C. § 1986",
+      "title": "Action for neglect to prevent",
+      "url": "https://uscode.house.gov/us/usc/t42/chapter21.html",
+      "authority_type": "FEDERAL_CIVIL_STATUTE",
+      "scope_note": "Derivative of specified wrongs under § 1985; statutory knowledge, power to prevent, neglect/refusal, commission of the wrongful act, causation, and a one-year limitation provision require review.",
+      "element_analysis": "PARTIAL SOURCE REVIEW",
+      "defenses_and_jurisdiction": "Derivative claim; check § 1985 predicate and § 1986 limitations.",
+      "status": "OFFICIAL_CHAPTER_SOURCE_VERIFIED"
+    }
+  ]
+}
