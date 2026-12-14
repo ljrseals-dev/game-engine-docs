@@ -117,6 +117,7 @@ The next substantial engineering gates are a real platform/windowing layer, at l
 ## Project documentation
 
 - [Architecture and implementation contract](docs/ARCHITECTURE.md)
+- [Aetherion landscape generation and TreeGen integration](docs/AETHERION_LANDSCAPES.md)
 - [Build configuration](docs/BUILD_CONFIGURATION.md)
 - [Implementation and verification status](docs/IMPLEMENTATION_STATUS.md)
 - [Reduced-order snow physics](docs/SNOW_PHYSICS.md)
