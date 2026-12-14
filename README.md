@@ -119,3 +119,10 @@ The next substantial engineering gates are a real platform/windowing layer, at l
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+## Separate Civil Rights Accountability CLI
+
+The `civil-rights/` directory contains an independently runnable, local-first Python CLI for civil-rights case documentation. It is deliberately separate from the C++ engine targets and does not add dependencies to the engine build. Start with [civil-rights/README.md](civil-rights/README.md) for installation and CLI usage, [civil-rights/SECURITY.md](civil-rights/SECURITY.md) for important limitations, and [docs/audit/IMPLEMENTATION_STATUS.md](docs/audit/IMPLEMENTATION_STATUS.md) for milestone status.
+
+The current vertical slice supports local cases, incidents, source-classified event records, evidence acquisition and SHA-256 verification, custody/audit chains, structured rights-issue worksheets, public-records request history, and searchable statute/case citation registers. It is **not** a complete legal research platform or secure multi-user case-management system. Encryption, RBAC, witness confidentiality, full case-law status research, agency pattern analysis, advanced reporting, AI, and production hardening remain unimplemented. Never interpret an allegation or automated record classification as a finding of legal liability.
+

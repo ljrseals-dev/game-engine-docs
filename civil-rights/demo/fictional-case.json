@@ -1,0 +1,53 @@
+{
+  "dataset_type": "FICTIONAL_TRAINING_DATA_ONLY",
+  "not_real_case": true,
+  "notice": "Every entity, agency, event, location, and statement in this fixture is invented for software testing. It does not describe a real person or incident.",
+  "case": {
+    "id": "DEMO-CASE-0001",
+    "title": "Fictional Municipal Records Review",
+    "jurisdiction": "Fictional example jurisdiction — not a real court or agency",
+    "status": "TRAINING_ONLY"
+  },
+  "incidents": [
+    {
+      "id": "DEMO-INCIDENT-0001",
+      "occurred_at": "2026-01-15T14:30:00-06:00",
+      "time_precision": "EXACT",
+      "timezone": "America/Chicago",
+      "location": "Fictional Civic Plaza",
+      "description": "Training scenario: a fictional reporting party states that a fictional official directed them to leave a public area.",
+      "source_classification": "REPORTING_PARTY_ACCOUNT",
+      "evidence_ids": []
+    },
+    {
+      "id": "DEMO-INCIDENT-0002",
+      "occurred_at": null,
+      "time_precision": "UNKNOWN",
+      "timezone": null,
+      "location": "Unknown",
+      "description": "Training scenario: a fictional records request was submitted; the response date is not supplied.",
+      "source_classification": "DOCUMENTARY_RECORD",
+      "evidence_ids": []
+    }
+  ],
+  "legal_issues": [
+    {
+      "id": "DEMO-ISSUE-0001",
+      "classification": "INSUFFICIENT_INFORMATION",
+      "right_potentially_implicated": "First Amendment — public expression / assembly (research prompt only)",
+      "supporting_evidence_ids": [],
+      "contradictory_evidence_ids": [],
+      "missing_information": [
+        "Forum classification",
+        "Exact words and conduct",
+        "Applicable local policy",
+        "Independent witnesses",
+        "Any response or administrative finding"
+      ],
+      "note": "No violation is asserted. This is a fictional exercise showing that missing facts remain unresolved."
+    }
+  ],
+  "findings": [],
+  "adjudicated_findings": [],
+  "status": "TRAINING_ONLY_NO_REAL_FINDINGS"
+}

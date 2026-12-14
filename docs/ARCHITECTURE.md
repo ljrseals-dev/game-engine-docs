@@ -111,3 +111,8 @@ A feature is not complete because a header or target exists. Acceptance requires
 4. Successful configure, build, and CTest runs in the affected configurations.
 5. Updated implementation status and agent index where the change alters repository facts.
 6. No claim of runtime, platform, graphics, or LLM capability without a working implementation and repeatable evidence.
+
+## Separate Civil Rights Accountability Subproject
+
+The `civil-rights/` directory is an independently runnable Python 3.11+ local CLI with no third-party runtime dependencies. It is intentionally not an engine module and is not added to the top-level CMake graph. It uses SQLite and Python's `hashlib` for case records, incidents, source-linked evidence, custody events, rights-issue worksheets, public-records request tracking, and legal authority registers. It must preserve the engine's offline/no-telemetry constraints and must not couple legal data to ECS, renderer, RHI, or asset serialization. Its security and implementation limitations are documented in `civil-rights/README.md`, `civil-rights/SECURITY.md`, and `docs/audit/IMPLEMENTATION_STATUS.md`.
+

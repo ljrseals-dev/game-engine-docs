@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "research_date": "2026-12-13",
+  "status": "INITIAL_SOURCE_REGISTER_NOT_COMPLETE_LEGAL_RESEARCH",
+  "authorities": [
+    {
+      "citation": "18 U.S.C. § 242",
+      "title": "Deprivation of rights under color of law",
+      "url": "https://uscode.house.gov/us/usc/t18/s242/",
+      "issuing_authority": "United States Congress / Office of the Law Revision Counsel",
+      "authority_type": "STATUTE",
+      "research_status": "SOURCE_DISCOVERED_TEXT_REQUIRES_CASE_SPECIFIC_REVIEW",
+      "notes": "Criminal statute. Willfulness and color-of-law requirements must be analyzed. Do not infer applicability."
+    },
+    {
+      "citation": "42 U.S.C. § 1983",
+      "title": "Civil action for deprivation of rights",
+      "url": "https://uscode.house.gov/us/usc/119-124/t42/s1983/",
+      "issuing_authority": "United States Congress / Office of the Law Revision Counsel",
+      "authority_type": "STATUTE",
+      "research_status": "SOURCE_DISCOVERED_TEXT_REQUIRES_CASE_SPECIFIC_REVIEW",
+      "notes": "Civil remedy involving state/territorial action; separate federal-official analysis required."
+    },
+    {
+      "citation": "DOJ Civil Rights Division — Statutes Enforced",
+      "title": "Civil Rights Division statutes enforced",
+      "url": "https://www.justice.gov/crt/civil-rights-division-statutes-enforced",
+      "issuing_authority": "United States Department of Justice",
+      "authority_type": "AGENCY_GUIDANCE",
+      "research_status": "SOURCE_DISCOVERED_NOT_BINDING_PRECEDENT",
+      "notes": "Official agency explanation; not a substitute for statutory text or controlling judicial authority."
+    },
+    {
+      "citation": "FBI — Federal Civil Rights Statutes",
+      "title": "Federal civil-rights statutes",
+      "url": "https://www.fbi.gov/investigate/civil-rights/federal-civil-rights-statutes",
+      "issuing_authority": "Federal Bureau of Investigation",
+      "authority_type": "AGENCY_GUIDANCE",
+      "research_status": "SOURCE_DISCOVERED_NOT_BINDING_PRECEDENT",
+      "notes": "Official agency overview; not a substitute for statutory text or controlling judicial authority."
+    }
+  ]
+}

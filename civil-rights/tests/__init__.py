@@ -1,0 +1,1 @@
+"""Civil-rights CLI tests."""
