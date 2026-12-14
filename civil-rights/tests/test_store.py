@@ -114,6 +114,22 @@ class StoreTests(unittest.TestCase):
                 self.case_id, link, "test", "copy", "tester", "tester"
             )
 
+    def test_hash_chain_detects_custody_record_tampering(self) -> None:
+        source = self.root.parent / "source.bin"
+        source.write_bytes(b"original")
+        evidence_id, _ = self.store.ingest_evidence(
+            self.case_id, source, "test", "copy", "tester", "tester"
+        )
+        with self.store.connection() as db:
+            db.execute("DROP TRIGGER custody_no_update")
+            db.execute(
+                "UPDATE custody_events SET details='tampered' WHERE evidence_id=?",
+                (evidence_id,),
+            )
+        ok, errors = self.store.verify_audit_chains()
+        self.assertFalse(ok)
+        self.assertTrue(any("custody chain invalid" in error for error in errors))
+
     def test_evidence_record_and_custody_are_append_only(self) -> None:
         source = self.root.parent / "source.bin"
         source.write_bytes(b"original")
