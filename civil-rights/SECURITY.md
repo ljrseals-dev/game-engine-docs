@@ -7,6 +7,7 @@ The initial CLI is a single-user local application. It assumes the operator cont
 ## Current safeguards
 
 - SQLite foreign-key enforcement and parameterized statements.
+- On POSIX, existing workspace directories with group/other permissions are rejected; database file and evidence directories are restricted where supported.
 - Content-addressed storage for acquired originals.
 - SHA-256 computed while copying source bytes.
 - Symlink and non-regular-file source rejection.
