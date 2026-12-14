@@ -56,6 +56,36 @@ CREATE TABLE IF NOT EXISTS evidence (
     limitations TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS legal_issues (
+    id TEXT PRIMARY KEY,
+    case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE RESTRICT,
+    incident_id TEXT REFERENCES incidents(id) ON DELETE RESTRICT,
+    right_potentially_implicated TEXT NOT NULL,
+    legal_test TEXT NOT NULL,
+    classification TEXT NOT NULL CHECK(classification IN (
+      'POSSIBLE_ISSUE','EVIDENCE_SUPPORTS','EVIDENCE_CONTRADICTS',
+      'INSUFFICIENT_INFORMATION','LEGAL_REVIEW_REQUIRED',
+      'COURT_FOUND_VIOLATION','COURT_REJECTED_CLAIM')),
+    missing_information TEXT NOT NULL DEFAULT '',
+    potential_defenses TEXT NOT NULL DEFAULT '',
+    jurisdiction_notes TEXT NOT NULL DEFAULT '',
+    attorney_review_required INTEGER NOT NULL DEFAULT 1 CHECK(attorney_review_required IN (0,1)),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS issue_evidence (
+    issue_id TEXT NOT NULL REFERENCES legal_issues(id) ON DELETE RESTRICT,
+    evidence_id TEXT NOT NULL REFERENCES evidence(id) ON DELETE RESTRICT,
+    relationship TEXT NOT NULL CHECK(relationship IN ('SUPPORTS','CONTRADICTS')),
+    PRIMARY KEY(issue_id,evidence_id,relationship)
+);
+CREATE TRIGGER IF NOT EXISTS legal_issues_no_update
+BEFORE UPDATE ON legal_issues BEGIN SELECT RAISE(ABORT, 'legal issue records are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS legal_issues_no_delete
+BEFORE DELETE ON legal_issues BEGIN SELECT RAISE(ABORT, 'legal issue records are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS issue_evidence_no_update
+BEFORE UPDATE ON issue_evidence BEGIN SELECT RAISE(ABORT, 'issue evidence links are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS issue_evidence_no_delete
+BEFORE DELETE ON issue_evidence BEGIN SELECT RAISE(ABORT, 'issue evidence links are append-only'); END;
 CREATE TABLE IF NOT EXISTS custody_events (
     id TEXT PRIMARY KEY,
     evidence_id TEXT NOT NULL REFERENCES evidence(id) ON DELETE RESTRICT,
