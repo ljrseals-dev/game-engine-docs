@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -79,6 +80,34 @@ class StoreTests(unittest.TestCase):
         target.write_bytes(b"changed")
         ok, _ = self.store.verify_evidence(evidence_id)
         self.assertFalse(ok)
+
+    def test_custody_access_event_is_audited(self) -> None:
+        source = self.root.parent / "source.bin"
+        source.write_bytes(b"original")
+        evidence_id, _ = self.store.ingest_evidence(
+            self.case_id, source, "test", "copy", "tester", "tester"
+        )
+        self.store.record_custody_event(evidence_id, "ACCESSED", "reviewer", "reviewed locally")
+        self.assertTrue(self.store.verify_audit_chains()[0])
+        with self.store.connection() as db:
+            actions = [row["action"] for row in db.execute(
+                "SELECT action FROM custody_events WHERE evidence_id=? ORDER BY rowid",
+                (evidence_id,),
+            )]
+        self.assertEqual(actions, ["ACQUIRED", "ACCESSED"])
+
+    def test_reject_symlink_source(self) -> None:
+        source = self.root.parent / "actual.bin"
+        link = self.root.parent / "linked.bin"
+        source.write_bytes(b"original")
+        try:
+            link.symlink_to(source)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable on this platform")
+        with self.assertRaises(OSError):
+            self.store.ingest_evidence(
+                self.case_id, link, "test", "copy", "tester", "tester"
+            )
 
     def test_evidence_record_and_custody_are_append_only(self) -> None:
         source = self.root.parent / "source.bin"
