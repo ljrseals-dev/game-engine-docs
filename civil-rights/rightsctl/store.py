@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS legal_issues (
       'POSSIBLE_ISSUE','EVIDENCE_SUPPORTS','EVIDENCE_CONTRADICTS',
       'INSUFFICIENT_INFORMATION','LEGAL_REVIEW_REQUIRED',
       'COURT_FOUND_VIOLATION','COURT_REJECTED_CLAIM')),
+    adjudication_source TEXT NOT NULL DEFAULT '',
     missing_information TEXT NOT NULL DEFAULT '',
     potential_defenses TEXT NOT NULL DEFAULT '',
     jurisdiction_notes TEXT NOT NULL DEFAULT '',
@@ -156,6 +157,14 @@ class Store:
         try:
             db.execute("PRAGMA foreign_keys = ON")
             db.executescript(SCHEMA)
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            columns = {row[1] for row in db.execute("PRAGMA table_info(legal_issues)")}
+            if version < 1:
+                db.execute("PRAGMA user_version = 1")
+            if version < 2:
+                if "adjudication_source" not in columns:
+                    db.execute("ALTER TABLE legal_issues ADD COLUMN adjudication_source TEXT NOT NULL DEFAULT ''")
+                db.execute("PRAGMA user_version = 2")
             db.commit()
         finally:
             db.close()
@@ -380,7 +389,8 @@ class Store:
                            missing_information: str = "",
                            potential_defenses: str = "",
                            jurisdiction_notes: str = "",
-                           attorney_review_required: bool = True) -> str:
+                           attorney_review_required: bool = True,
+                           adjudication_source: str = "") -> str:
         allowed = {"POSSIBLE_ISSUE", "EVIDENCE_SUPPORTS", "EVIDENCE_CONTRADICTS",
                    "INSUFFICIENT_INFORMATION", "LEGAL_REVIEW_REQUIRED",
                    "COURT_FOUND_VIOLATION", "COURT_REJECTED_CLAIM"}
@@ -388,6 +398,11 @@ class Store:
             raise ValueError(f"classification must be one of {sorted(allowed)}")
         if not right.strip() or not legal_test.strip() or not actor.strip():
             raise ValueError("right, legal test, and actor are required")
+        if classification in {"COURT_FOUND_VIOLATION", "COURT_REJECTED_CLAIM"}:
+            if not adjudication_source.strip():
+                raise ValueError("court classifications require an adjudication source citation or URL")
+            if not attorney_review_required:
+                raise ValueError("court classifications must remain flagged for attorney review")
         supporting = list(dict.fromkeys(supporting_evidence or []))
         contradictory = list(dict.fromkeys(contradictory_evidence or []))
         issue_id = str(uuid.uuid4())
@@ -407,11 +422,11 @@ class Store:
             db.execute(
                 """INSERT INTO legal_issues
                    (id,case_id,incident_id,right_potentially_implicated,legal_test,
-                    classification,missing_information,potential_defenses,jurisdiction_notes,
+                    classification,adjudication_source,missing_information,potential_defenses,jurisdiction_notes,
                     attorney_review_required,created_at)
-                   VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (issue_id, case_id, incident_id, right.strip(), legal_test.strip(),
-                 classification, missing_information, potential_defenses,
+                 classification, adjudication_source, missing_information, potential_defenses,
                  jurisdiction_notes, int(attorney_review_required), utc_now()),
             )
             for evidence_id in supporting:
