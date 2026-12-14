@@ -29,19 +29,34 @@ static void test_lod_continuity() {
     assert(inside.blend >= outside.blend);
 }
 
-static double melt_time_for_depth(double depth_m) {
+static double measured_melt_time_for_depth(double depth_m) {
     constexpr double snow_density_kg_m3 = 300.0;
-    constexpr double heat_flux_w_m2 = 100.0;
-    const double mass_per_m2 = snow_density_kg_m3 * depth_m;
-    return mass_per_m2 * latent_heat_fusion_j_kg / heat_flux_w_m2;
+    constexpr double heat_transfer_w_m2_k = 10.0;
+    constexpr double air_temperature_c = 10.0;
+    const double initial_mass = snow_density_kg_m3 * depth_m;
+    double low = 0.0;
+    double high = initial_mass * latent_heat_fusion_j_kg /
+                  (heat_transfer_w_m2_k * air_temperature_c) * 2.0;
+    for (int iteration = 0; iteration < 80; ++iteration) {
+        const double middle = (low + high) * 0.5;
+        const MeltResult result = solve_melt(
+            initial_mass, 0.0, air_temperature_c,
+            heat_transfer_w_m2_k, 1.0, middle);
+        if (result.remaining_mass_kg <= 1.0e-12) {
+            high = middle;
+        } else {
+            low = middle;
+        }
+    }
+    return high;
 }
 
 static void test_melt_scaling() {
-    const double t1 = melt_time_for_depth(0.1);
-    const double t2 = melt_time_for_depth(0.2);
-    const double t4 = melt_time_for_depth(0.4);
-    assert(std::abs(t2 / t1 - 2.0) < 1.0e-12);
-    assert(std::abs(t4 / t1 - 4.0) < 1.0e-12);
+    const double t1 = measured_melt_time_for_depth(0.1);
+    const double t2 = measured_melt_time_for_depth(0.2);
+    const double t4 = measured_melt_time_for_depth(0.4);
+    assert(std::abs(t2 / t1 - 2.0) < 1.0e-9);
+    assert(std::abs(t4 / t1 - 4.0) < 1.0e-9);
 }
 
 static void test_fresnel_limit() {
