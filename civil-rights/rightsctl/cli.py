@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
             print("NOTE: the digest identifies the bytes acquired; it does not prove authenticity before acquisition.")
             return 0
         if args.command == "evidence" and args.evidence_command == "verify":
-            ok, digest = store.verify_evidence(args.evidence_id)
+            ok, digest = store.verify_evidence(args.evidence_id, actor)
             print(f"sha256={digest}")
             print("VERIFIED: stored bytes match acquisition digest" if ok else "FAILED: stored bytes differ from acquisition digest")
             return 0 if ok else 2
