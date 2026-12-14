@@ -1,0 +1,147 @@
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+from .store import Store
+
+
+def _actor(value: str | None) -> str:
+    return value or os.environ.get("RIGHTSCTL_ACTOR") or "local-user"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="rightsctl",
+        description="Local-first civil-rights case and evidence documentation CLI.",
+        epilog="This tool records information; it does not determine whether a law was violated.",
+    )
+    parser.add_argument("--root", type=Path, default=Path(".rightsctl"),
+                        help="private workspace directory (default: .rightsctl)")
+    parser.add_argument("--actor", help="name/identifier for the local custody/audit record")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("init", help="initialize the local case database and evidence store")
+
+    case = sub.add_parser("case", help="case management")
+    case_sub = case.add_subparsers(dest="case_command", required=True)
+    create = case_sub.add_parser("create")
+    create.add_argument("--title", required=True)
+    create.add_argument("--jurisdiction", required=True)
+    case_sub.add_parser("list")
+
+    incident = sub.add_parser("incident", help="incident documentation")
+    incident_sub = incident.add_subparsers(dest="incident_command", required=True)
+    add = incident_sub.add_parser("add")
+    add.add_argument("--case-id", required=True)
+    add.add_argument("--description", required=True)
+    add.add_argument("--occurred-at")
+    add.add_argument("--time-precision", choices=["EXACT", "APPROXIMATE", "UNKNOWN"],
+                     default="UNKNOWN")
+    add.add_argument("--timezone")
+    add.add_argument("--location")
+    add.add_argument("--source-classification",
+                     choices=["DIRECT_OBSERVATION", "WITNESS_STATEMENT", "DOCUMENTARY_RECORD",
+                              "HEARSAY", "INFERENCE", "ANALYST_INTERPRETATION",
+                              "JUDICIAL_FINDING", "REPORTING_PARTY_ACCOUNT", "UNKNOWN"],
+                     default="REPORTING_PARTY_ACCOUNT")
+
+    evidence = sub.add_parser("evidence", help="preserve and verify evidence files")
+    evidence_sub = evidence.add_subparsers(dest="evidence_command", required=True)
+    ingest = evidence_sub.add_parser("ingest")
+    ingest.add_argument("--case-id", required=True)
+    ingest.add_argument("--incident-id")
+    ingest.add_argument("--file", type=Path, required=True)
+    ingest.add_argument("--source", required=True, help="source description")
+    ingest.add_argument("--method", required=True, help="how the file was acquired")
+    ingest.add_argument("--custodian", required=True)
+    ingest.add_argument("--limitations", default="")
+    verify = evidence_sub.add_parser("verify")
+    verify.add_argument("--evidence-id", required=True)
+
+    timeline = sub.add_parser("timeline", help="view the incident event ledger")
+    timeline_sub = timeline.add_subparsers(dest="timeline_command", required=True)
+    show = timeline_sub.add_parser("show")
+    show.add_argument("--case-id", required=True)
+
+    report = sub.add_parser("report", help="export source-linked case records")
+    report_sub = report.add_subparsers(dest="report_command", required=True)
+    export = report_sub.add_parser("export-json")
+    export.add_argument("--case-id", required=True)
+    export.add_argument("--output", type=Path, required=True)
+
+    audit = sub.add_parser("audit", help="verify append-only hash-linked event records")
+    audit_sub = audit.add_subparsers(dest="audit_command", required=True)
+    audit_sub.add_parser("verify")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    store = Store(args.root)
+    actor = _actor(args.actor)
+    try:
+        if args.command == "init":
+            store.initialize()
+            print(f"Initialized local workspace: {store.root}")
+            print("Storage is not encrypted. Restrict access to this directory and its backups.")
+            return 0
+        if args.command == "case" and args.case_command == "create":
+            case_id = store.create_case(args.title, args.jurisdiction, actor)
+            print(case_id)
+            return 0
+        if args.command == "case" and args.case_command == "list":
+            for row in store.list_cases():
+                print(f"{row['id']}\t{row['status']}\t{row['jurisdiction']}\t{row['title']}")
+            return 0
+        if args.command == "incident":
+            incident_id = store.add_incident(
+                args.case_id, args.description, actor, args.occurred_at,
+                args.time_precision, args.timezone, args.location,
+                args.source_classification,
+            )
+            print(incident_id)
+            return 0
+        if args.command == "evidence" and args.evidence_command == "ingest":
+            evidence_id, sha256 = store.ingest_evidence(
+                args.case_id, args.file, args.source, args.method, args.custodian,
+                actor, args.incident_id, args.limitations,
+            )
+            print(f"evidence_id={evidence_id}")
+            print(f"sha256={sha256}")
+            print("NOTE: the digest identifies the bytes acquired; it does not prove authenticity before acquisition.")
+            return 0
+        if args.command == "evidence" and args.evidence_command == "verify":
+            ok, digest = store.verify_evidence(args.evidence_id)
+            print(f"sha256={digest}")
+            print("VERIFIED: stored bytes match acquisition digest" if ok else "FAILED: stored bytes differ from acquisition digest")
+            return 0 if ok else 2
+        if args.command == "timeline":
+            for row in store.timeline(args.case_id):
+                stamp = row["occurred_at"] or "TIME UNKNOWN"
+                print(f"{stamp} [{row['time_precision']}] {row['description']}")
+                print(f"  source={row['source_classification']} location={row['location'] or 'unknown'}")
+                print(f"  evidence={row['evidence_ids'] or 'none linked'}")
+            return 0
+        if args.command == "report":
+            payload = store.export_case(args.case_id)
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+                                   encoding="utf-8")
+            print(args.output)
+            return 0
+        if args.command == "audit":
+            ok, errors = store.verify_audit_chains()
+            if ok:
+                print("Audit and custody hash chains verified.")
+                return 0
+            for error in errors:
+                print(error, file=sys.stderr)
+            return 2
+    except (ValueError, RuntimeError, OSError) as exc:
+        print(f"rightsctl: error: {exc}", file=sys.stderr)
+        return 2
+    return 1
