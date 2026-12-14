@@ -114,6 +114,21 @@ class StoreTests(unittest.TestCase):
                 self.case_id, link, "test", "copy", "tester", "tester"
             )
 
+    def test_verification_rejects_database_path_escape(self) -> None:
+        source = self.root.parent / "source.bin"
+        source.write_bytes(b"original")
+        evidence_id, _ = self.store.ingest_evidence(
+            self.case_id, source, "test", "copy", "tester", "tester"
+        )
+        with self.store.connection() as db:
+            db.execute("DROP TRIGGER evidence_no_update")
+            db.execute(
+                "UPDATE evidence SET stored_path='../../source.bin' WHERE id=?",
+                (evidence_id,),
+            )
+        with self.assertRaises(RuntimeError):
+            self.store.verify_evidence(evidence_id)
+
     def test_hash_chain_detects_custody_record_tampering(self) -> None:
         source = self.root.parent / "source.bin"
         source.write_bytes(b"original")
