@@ -226,16 +226,17 @@ FrameOutput advance_frame(
         frame.hero_radius_m <= 0.0 || !std::isfinite(frame.lod_scale) ||
         frame.lod_scale <= 0.0 || !std::isfinite(frame.shutter_seconds) ||
         frame.shutter_seconds < 0.0 || !finite_vec3(input.camera_position_m) ||
+        !finite_vec3(input.snow_patch_position_m) ||
         !finite_vec3(droplet.position_m) || !finite_vec3(droplet.velocity_m_s) ||
         !std::isfinite(droplet.volume_m3) || droplet.volume_m3 < 0.0) {
         throw std::invalid_argument("Invalid snow frame state");
     }
 
-    const double dx = static_cast<double>(droplet.position_m.x) -
+    const double dx = static_cast<double>(input.snow_patch_position_m.x) -
         static_cast<double>(input.camera_position_m.x);
-    const double dy = static_cast<double>(droplet.position_m.y) -
+    const double dy = static_cast<double>(input.snow_patch_position_m.y) -
         static_cast<double>(input.camera_position_m.y);
-    const double dz = static_cast<double>(droplet.position_m.z) -
+    const double dz = static_cast<double>(input.snow_patch_position_m.z) -
         static_cast<double>(input.camera_position_m.z);
     const double distance_m = std::sqrt(dx * dx + dy * dy + dz * dz);
     const LodResult lod = solve_lod(
