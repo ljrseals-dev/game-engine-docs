@@ -11,7 +11,7 @@ The first local CLI stores data in SQLite.
 - **Public-records event:** append-only response-history item for acknowledgement, clarification, fee notice, partial/final response, denial, appeal, redactions, exemptions, appeal status, and optional received-evidence link. Events use a per-request SHA-256 hash chain.
 - **Audit event:** append-only workspace event, linked by a global SHA-256 hash chain.
 
-SQLite uses `PRAGMA user_version` for schema migration tracking. Version 2 adds the adjudication-source field to rights issue records; initialization checks existing columns before applying the migration.
+SQLite uses `PRAGMA user_version` for schema migration tracking. Version 2 adds the adjudication-source field to rights issue records. Version 3 adds public-records request and response-event tables. Initialization checks existing columns and applies idempotent table creation before advancing the schema version.
 
 Court-status classifications require an adjudication source reference and remain flagged for attorney review. The application does not independently validate the citation yet.
 
