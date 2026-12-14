@@ -45,6 +45,8 @@ The agent workflow is a development and verification contract. No LLM runtime or
 
 These are compiled CMake targets. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for recorded verification evidence and unsupported features. Do not infer GPU, windowing, full physics, asset interchange, or graphical editor capabilities from the existence of a module target.
 
+The Aetherion landscape-generation design target is specified in [AETHERION_LANDSCAPES.md](AETHERION_LANDSCAPES.md). It defines a versioned LandscapeSpec, deterministic scene planning, TreeGen provenance/asset validation, and staged importer/rendering acceptance gates. It is documentation only at this stage; it does not add a compiled module or change the implemented engine boundary.
+
 The headless scene integration test exercises ECS transforms, physics, spatial queries, render-graph execution, editor profiling, and Null RHI submission. The snow subsystem is independently exercised by `engine_test_snow` and `engine_snow_scene`; it does not require or imply visible rendering. See [SNOW_PHYSICS.md](SNOW_PHYSICS.md), `docs/SCENE_INTEGRATION_TEST.md`, and `docs/SPRITE_SYSTEM.md`.
 
 ## 3. Dependency Graph
