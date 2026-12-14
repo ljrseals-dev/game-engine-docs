@@ -93,6 +93,35 @@ def build_parser() -> argparse.ArgumentParser:
                            dest="attorney_review_required", default=True)
     issue_sub.add_parser("list").add_argument("--case-id", required=True)
 
+    records = sub.add_parser("records", help="track FOIA and state public-records requests")
+    records_sub = records.add_subparsers(dest="records_command", required=True)
+    request = records_sub.add_parser("request")
+    request_sub = request.add_subparsers(dest="request_command", required=True)
+    request_add = request_sub.add_parser("add")
+    request_add.add_argument("--case-id", required=True)
+    request_add.add_argument("--agency", required=True)
+    request_add.add_argument("--request-date", required=True)
+    request_add.add_argument("--subject", required=True)
+    request_add.add_argument("--legal-basis", required=True)
+    request_add.add_argument("--scope", required=True)
+    request_add.add_argument("--response-deadline")
+    request_sub.add_parser("list").add_argument("--case-id", required=True)
+    record_event = records_sub.add_parser("event")
+    record_event_sub = record_event.add_subparsers(dest="record_event_command", required=True)
+    event_add = record_event_sub.add_parser("add")
+    event_add.add_argument("--request-id", required=True)
+    event_add.add_argument("--event-type", choices=["ACKNOWLEDGED", "CLARIFICATION_REQUESTED",
+        "FEE_NOTICE", "PARTIAL_RESPONSE", "FINAL_RESPONSE", "DENIAL", "APPEAL_FILED",
+        "APPEAL_DECISION", "DOCUMENTS_RECEIVED", "OTHER"], required=True)
+    event_add.add_argument("--event-date", required=True)
+    event_add.add_argument("--details", default="")
+    event_add.add_argument("--redactions", default="")
+    event_add.add_argument("--exemptions", default="")
+    event_add.add_argument("--appeal-status", choices=["NOT_APPLICABLE", "NOT_FILED",
+        "PENDING", "GRANTED", "DENIED", "PARTIALLY_GRANTED", "CLOSED"],
+        default="NOT_APPLICABLE")
+    event_add.add_argument("--received-evidence-id")
+
     timeline = sub.add_parser("timeline", help="view the incident event ledger")
     timeline_sub = timeline.add_subparsers(dest="timeline_command", required=True)
     show = timeline_sub.add_parser("show")
@@ -174,6 +203,30 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"  adjudication_source={item['adjudication_source']}")
                 print(f"  evidence_links={item['evidence_links']}")
             return 0
+        if args.command == "records" and args.records_command == "request":
+            if args.request_command == "add":
+                request_id = store.add_public_records_request(
+                    args.case_id, args.agency, args.request_date, args.subject,
+                    args.legal_basis, args.scope, actor, args.response_deadline,
+                )
+                print(request_id)
+                return 0
+            if args.request_command == "list":
+                for item in store.list_public_records_requests(args.case_id):
+                    print(f"{item['id']} [{item['current_status']}] {item['agency']}: {item['subject']}")
+                    print(f"  requested={item['request_date']} deadline={item['response_deadline'] or 'not recorded'}")
+                    for event in item["events"]:
+                        print(f"  {event['event_date']} {event['event_type']} appeal={event['appeal_status']}")
+                return 0
+        if args.command == "records" and args.records_command == "event":
+            if args.record_event_command == "add":
+                event_id = store.append_public_records_event(
+                    args.request_id, args.event_type, args.event_date, actor,
+                    args.details, args.redactions, args.exemptions,
+                    args.appeal_status, args.received_evidence_id,
+                )
+                print(event_id)
+                return 0
         if args.command == "timeline":
             for row in store.timeline(args.case_id):
                 stamp = row["occurred_at"] or "TIME UNKNOWN"
