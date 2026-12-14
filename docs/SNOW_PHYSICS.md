@@ -37,7 +37,7 @@ The full simulation area is limited to:
 min(patch_area, pi * hero_radius_m * hero_radius_m)
 ```
 
-For the default 5 m hero radius, the upper bound is 78.5398 m² regardless of world/map size. The LOD blend is continuous and clamped to [0,1]. Full simulation is additionally gated by the camera frustum.
+For the default 5 m hero radius, the upper bound is 78.5398 m² regardless of world/map size. The LOD blend is continuous and clamped to [0,1]. Full simulation is additionally gated by the camera frustum and the snow patch position (`FrameInput::snow_patch_position_m`), not by a moving droplet's position. This keeps a nearby snow patch simulating while its emitted droplets travel away.
 
 ## Determinism and debug behavior
 
