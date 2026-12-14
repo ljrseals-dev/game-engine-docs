@@ -71,3 +71,19 @@ samples/scene_integration.cpp
 - Preserve right-handed Y-up coordinates, column-major matrices, and [0,1] depth.
 - Add tests for behavior, boundaries, malformed input, and failure paths.
 - Update this index and implementation status when repository facts change.
+
+# Separate civil-rights CLI (not part of engine runtime)
+civil-rights/README.md
+civil-rights/SECURITY.md
+civil-rights/docs/DATA_MODEL.md
+civil-rights/docs/LEGAL_RESEARCH_POLICY.md
+civil-rights/docs/CONSTITUTIONAL_FRAMEWORK.md
+civil-rights/legal/statute-register.json
+civil-rights/legal/case-law-register.json
+civil-rights/demo/fictional-case.json
+- Standalone Python 3.11+ local CLI; no CMake dependency and no third-party runtime packages.
+- Evidence acquisition hashes copied bytes with SHA-256; hashes do not prove authenticity before acquisition.
+- SQLite custody and public-records events are hash-linked append-only records, not administrator-proof WORM storage.
+- Legal authority registers are searchable but current case-law status and full element analysis remain incomplete.
+- No encryption, multi-user RBAC, protected witness subsystem, AI, or production deployment claim.
+
