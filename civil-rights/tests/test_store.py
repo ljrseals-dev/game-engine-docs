@@ -121,6 +121,36 @@ class StoreTests(unittest.TestCase):
             with self.assertRaises(Exception):
                 db.execute("DELETE FROM custody_events WHERE evidence_id=?", (evidence_id,))
 
+    def test_rights_issue_links_supporting_and_contradictory_evidence(self) -> None:
+        source_a = self.root.parent / "supporting.bin"
+        source_b = self.root.parent / "contradictory.bin"
+        source_a.write_bytes(b"support")
+        source_b.write_bytes(b"counter")
+        supporting_id, _ = self.store.ingest_evidence(
+            self.case_id, source_a, "Fictional source A", "copy", "tester", "tester"
+        )
+        contradictory_id, _ = self.store.ingest_evidence(
+            self.case_id, source_b, "Fictional source B", "copy", "tester", "tester"
+        )
+        issue_id = self.store.create_legal_issue(
+            self.case_id, "Fourth Amendment (research prompt)",
+            "Identify whether a seizure occurred and apply the controlling test.",
+            "INSUFFICIENT_INFORMATION", "tester",
+            supporting_evidence=[supporting_id],
+            contradictory_evidence=[contradictory_id],
+            missing_information="Independent witness account and complete video.",
+            potential_defenses="Not yet assessed.",
+        )
+        issue = self.store.list_legal_issues(self.case_id)[0]
+        self.assertEqual(issue["id"], issue_id)
+        self.assertEqual(
+            {x["evidence_id"]: x["relationship"] for x in issue["evidence_links"]},
+            {supporting_id: "SUPPORTS", contradictory_id: "CONTRADICTS"},
+        )
+        self.assertEqual(issue["classification"], "INSUFFICIENT_INFORMATION")
+        self.assertEqual(issue["attorney_review_required"], 1)
+        self.assertTrue(self.store.verify_audit_chains()[0])
+
     def test_reject_incident_from_another_case(self) -> None:
         other_case = self.store.create_case("Other fictional case", "Unknown", "tester")
         other_incident = self.store.add_incident(other_case, "Other event", "tester")
