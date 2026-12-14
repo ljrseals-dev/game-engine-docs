@@ -15,3 +15,6 @@ rightsctl = "rightsctl.cli:main"
 
 [tool.setuptools]
 packages = ["rightsctl"]
+
+[tool.setuptools.data-files]
+"share/civil-rights/legal" = ["legal/statute-register.json", "legal/case-law-register.json"]
