@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import sys
+import sys
 from pathlib import Path
 
 from .store import Store
@@ -11,6 +12,23 @@ from .store import Store
 
 def _actor(value: str | None) -> str:
     return value or os.environ.get("RIGHTSCTL_ACTOR") or "local-user"
+
+
+def _legal_register(filename: str) -> dict:
+    source_path = Path(__file__).resolve().parents[1] / "legal" / filename
+    installed_path = Path(sys.prefix) / "share" / "civil-rights" / "legal" / filename
+    path = source_path if source_path.exists() else installed_path
+    if not path.exists():
+        raise RuntimeError(f"legal register is not installed: {filename}")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _flatten_text(value) -> str:
+    if isinstance(value, dict):
+        return " ".join(_flatten_text(item) for item in value.values())
+    if isinstance(value, list):
+        return " ".join(_flatten_text(item) for item in value)
+    return str(value) if value is not None else ""
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -92,6 +110,12 @@ def build_parser() -> argparse.ArgumentParser:
     issue_add.add_argument("--attorney-review-not-required", action="store_false",
                            dest="attorney_review_required", default=True)
     issue_sub.add_parser("list").add_argument("--case-id", required=True)
+
+    law = sub.add_parser("law", help="search the initial federal statute and case citation registers")
+    law_sub = law.add_subparsers(dest="law_command", required=True)
+    law_sub.add_parser("list")
+    law_search = law_sub.add_parser("search")
+    law_search.add_argument("--query", required=True)
 
     records = sub.add_parser("records", help="track FOIA and state public-records requests")
     records_sub = records.add_subparsers(dest="records_command", required=True)
@@ -202,6 +226,30 @@ def main(argv: list[str] | None = None) -> int:
                 if item["adjudication_source"]:
                     print(f"  adjudication_source={item['adjudication_source']}")
                 print(f"  evidence_links={item['evidence_links']}")
+            return 0
+        if args.command == "law":
+            statutes = _legal_register("statute-register.json").get("authorities", [])
+            cases = _legal_register("case-law-register.json").get("cases", [])
+            if args.law_command == "list":
+                print("STATUTES")
+                for item in statutes:
+                    print(f"{item['citation']} — {item['title']} [{item['status']}]")
+                print("CASES")
+                for item in cases:
+                    print(f"{item['case_name']}, {item['citation']} [{item['current_precedential_status']}]")
+                return 0
+            query = args.query.casefold()
+            matches = [("STATUTE", item) for item in statutes if query in _flatten_text(item).casefold()]
+            matches += [("CASE", item) for item in cases if query in _flatten_text(item).casefold()]
+            if not matches:
+                print("No matching registered authority.")
+                return 0
+            for kind, item in matches:
+                title = item.get("title") or item.get("case_name")
+                citation = item.get("citation")
+                status = item.get("status") or item.get("current_precedential_status")
+                print(f"{kind}: {citation} — {title} [{status}]")
+                print(f"  {item.get('url') or item.get('official_reporter_source') or ''}")
             return 0
         if args.command == "records" and args.records_command == "request":
             if args.request_command == "add":
