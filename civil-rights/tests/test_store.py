@@ -19,6 +19,11 @@ class StoreTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
+    def test_schema_version_is_current(self) -> None:
+        with self.store.connection() as db:
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+        self.assertEqual(version, 3)
+
     def test_create_case_and_incident(self) -> None:
         incident = self.store.add_incident(
             self.case_id, "Fictional reported event", "tester",
