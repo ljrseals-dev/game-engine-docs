@@ -119,8 +119,13 @@ class Store:
 
     def initialize(self) -> None:
         self.originals.mkdir(parents=True, exist_ok=True)
-        with self.connect() as db:
+        db = sqlite3.connect(self.db_path)
+        try:
+            db.execute("PRAGMA foreign_keys = ON")
             db.executescript(SCHEMA)
+            db.commit()
+        finally:
+            db.close()
         try:
             os.chmod(self.root, 0o700)
             os.chmod(self.originals, 0o700)
