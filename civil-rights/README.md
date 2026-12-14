@@ -37,6 +37,7 @@ rightsctl --root ./private-workspace case list
 rightsctl --root ./private-workspace incident add --case-id CASE_UUID --description "Reported event" --time-precision UNKNOWN
 rightsctl --root ./private-workspace evidence ingest --case-id CASE_UUID --file ./source.pdf --source "Received from reporting party" --method "Direct user-provided copy" --custodian "Local operator"
 rightsctl --root ./private-workspace evidence verify --evidence-id EVIDENCE_UUID
+rightsctl --root ./private-workspace evidence custody add --evidence-id EVIDENCE_UUID --action ACCESSED --details "Reviewed by authorized operator"
 rightsctl --root ./private-workspace timeline show --case-id CASE_UUID
 rightsctl --root ./private-workspace report export-json --case-id CASE_UUID --output ./case-export.json
 rightsctl --root ./private-workspace audit verify
@@ -46,11 +47,11 @@ Set `RIGHTSCTL_ACTOR` or pass `--actor` to identify the operator recorded in the
 
 ## Evidence handling model
 
-- Ingestion copies source bytes into a content-addressed originals directory and computes SHA-256 over the bytes actually copied.
+- Ingestion opens the source without following symlinks where the platform supports `O_NOFOLLOW`, checks that the opened file is regular, copies source bytes into a content-addressed originals directory, and computes SHA-256 over the bytes actually copied.
 - The source file is not intentionally modified.
 - Stored copies are marked read-only where supported; filesystem permissions are not cryptographic immutability.
 - Evidence acquisition metadata is immutable through SQLite triggers; custody and audit events are append-only within the database.
-- Event hashes form per-evidence and global hash chains; these detect ordinary record alteration but do not prevent a privileged host/database administrator from rewriting the entire database and recomputing hashes.
+- Acquisition, verification, access, transfer, copy, and working-copy annotation events can be recorded in per-evidence hash chains; workspace actions also use a global hash chain. These detect ordinary record alteration but do not prevent a privileged host/database administrator from rewriting the entire database and recomputing hashes.
 - SHA-256 establishes byte equality to the acquired copy at verification time. It does **not** prove who created the source, whether it was authentic before acquisition, or whether the acquisition account is truthful.
 - The acquisition routine rejects symlink sources and detects size/mtime changes during copying, but this is not a forensic write blocker or certified acquisition process.
 
@@ -66,4 +67,6 @@ Not implemented: encryption at rest, multi-user RBAC, secure remote access, witn
 python -m unittest discover -s tests -v
 ```
 
-All tests must be run before describing the implementation as verified. The GitHub workflow added for this subtree will run the suite on pushes and pull requests.
+The fictional-only training fixture is at `demo/fictional-case.json`. It is a static sample and is not automatically loaded into a live workspace.
+
+All tests must be run before describing the implementation as verified. The GitHub workflow added for this subtree runs the suite on pushes and pull requests.
