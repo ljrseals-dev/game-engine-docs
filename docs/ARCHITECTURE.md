@@ -1,6 +1,6 @@
 # Engine Workspace – Architecture and Implementation Contract
 
-**Date:** 2026-12-03  
+**Date:** 2026-12-13  
 **Status:** Modular C++20 engine foundation; implementation status is tracked in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)  
 **Primary language:** C++20 (CMake)  
 **Design constraints:** data-oriented, offline-first, no runtime telemetry subsystem (test-scene diagnostics only), deterministic headless development path
@@ -9,7 +9,7 @@
 
 This repository is a modular C++20 3D game-engine workspace deliberately structured so offline LLMs and coding agents can continue engineering work without network access or prior conversation history.
 
-The LLM is an engineering agent operating against repository contracts. It is not a required engine runtime, external geometry service, or substitute for engine subsystems. The hardening model is stored in version-controlled documentation:
+The LLM is an engineering agent operating against explicit repository contracts. It is not a required engine runtime, external geometry service, or substitute for engine subsystems. The hardening model is stored in version-controlled files:
 
 - `llms.txt` provides the machine-readable entry point and reading order.
 - `AGENTS.md` defines non-negotiable coding, dependency, offline, and verification rules.
@@ -35,17 +35,17 @@ The agent workflow is a development and verification contract. No LLM runtime or
 | Module | Current responsibility | Implemented boundary |
 |---|---|---|
 | `engine-core` | Math, allocators, worker job system, fixed-step clock | Core foundation |
-| `engine-ecs` | Generational entities, sparse-set storage, transform hierarchy | ECS foundation |
+| `engine-ecs` | Generational entities, sparse-set component storage, transform hierarchy | ECS foundation |
 | `engine-rhi` | Resource descriptions, host-visible resources, command recording, device/swapchain API | Deterministic Null backend; no native GPU backend |
 | `engine-renderer` | Camera matrices, dependency-ordered render graph, frame recording and RHI submission | Headless submission; no visible rendering |
-| `engine-physics` | AABB queries, BVH broad-phase, basic integration | No full collision solver |
+| `engine-physics` | AABB queries, BVH broad-phase, basic integration, reduced-order snow thermodynamics, water ledger, droplet motion, LOD and Fresnel utility | CPU simulation; not full collision, CFD, multilayer optics, or GPU rendering |
 | `engine-assets` | Mesh validation and versioned/checksummed binary mesh serialization | No interchange importer/exporter |
 | `engine-editor` | Panel state, entity selection, profiler sample aggregation | State/model layer; no graphical editor UI |
 | `engine-sprites` | RGBA/Indexed4 textures, palette cycling, atlas/animation metadata, CPU compositing and lossy Indexed4 character-art baking | CPU reference compositor; no GPU sprite backend |
 
-These are compiled CMake targets. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the recorded verification evidence and the exact unsupported features. Do not infer GPU, windowing, full physics, asset interchange, or graphical editor capabilities from the existence of a module target.
+These are compiled CMake targets. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for recorded verification evidence and unsupported features. Do not infer GPU, windowing, full physics, asset interchange, or graphical editor capabilities from the existence of a module target.
 
-The headless scene integration test exercises ECS transforms, physics, spatial queries, render-graph execution, editor profiling, and Null RHI submission. Its per-frame counters and CPU timings are test diagnostics, not a runtime telemetry subsystem. The sprite test exercises actual CPU-composited pixels and deterministic lossy conversion from RGBA source art to Indexed4 runtime textures. See `docs/SCENE_INTEGRATION_TEST.md` and `docs/SPRITE_SYSTEM.md`.
+The headless scene integration test exercises ECS transforms, physics, spatial queries, render-graph execution, editor profiling, and Null RHI submission. The snow subsystem is independently exercised by `engine_test_snow` and `engine_snow_scene`; it does not require or imply visible rendering. See [SNOW_PHYSICS.md](SNOW_PHYSICS.md), `docs/SCENE_INTEGRATION_TEST.md`, and `docs/SPRITE_SYSTEM.md`.
 
 ## 3. Dependency Graph
 
@@ -56,6 +56,7 @@ engine-core
     |      |
     |      +-- engine-renderer <-- engine-rhi
     |      +-- engine-physics
+    |             +-- snow physics (same module; no new dependency)
     |      +-- engine-editor
     |
     +-- engine-assets
@@ -67,7 +68,7 @@ Dependencies must remain explicit and acyclic. Keep platform-specific and graphi
 
 ## 4. Build and Quality Contract
 
-- CMake 3.20+ for direct configuration; CMake 3.21+ for the checked-in presets.
+- CMake 3.20+ for direct configuration; CMake 3.21+ for checked-in presets.
 - C++20, extensions disabled.
 - Strict warnings: `-Wall -Wextra -Wpedantic` for GCC/Clang and `/W4` for MSVC.
 - Optional ASan, UBSan, and TSAN configurations.
@@ -82,11 +83,11 @@ Dependencies must remain explicit and acyclic. Keep platform-specific and graphi
 | 1 | Repository audit, design constraints, and build skeleton | Complete |
 | 2 | Core math, memory, ECS, and tests | Implemented and verified |
 | 3 | RHI and rendering foundation | Null RHI, command recording, headless renderer submission implemented; native windowing, GPU backend, and visible frame remain unimplemented |
-| 4 | Render graph and physics foundation | Render graph, AABB/BVH broad-phase, and basic integration implemented; PBR, GPU culling, and full collision/dynamics remain unimplemented |
+| 4 | Render graph and physics foundation | Existing broad-phase/basic integration plus reduced-order snow CPU subsystem and focused tests added; full collision/dynamics, CFD, multilayer optics, and GPU rendering remain unimplemented |
 | 5 | Asset and editor foundation | Validated binary mesh serialization and editor state model implemented; interchange import, scene serialization, graphical editor, and hot reload remain unimplemented |
-| 6 | Sprite foundation and headless scene integration | CPU sprite compositing, Indexed4 character-art bake, and a 120-frame headless integration scene implemented and CI-tested; GPU sprite submission and native presentation remain unimplemented |
+| 6 | Sprite foundation and headless scene integration | CPU sprite compositing, Indexed4 character-art bake, and 120-frame headless integration scene implemented; GPU sprite submission and native presentation remain unimplemented |
 
-Every phase ends with a verification gate. A phase is complete only when its implementation, tests, and documentation agree. The module boundaries above describe the present tree; the unimplemented capabilities in the rightmost column remain future work.
+Every phase ends with a verification gate. A phase is complete only when implementation, tests, and documentation agree. The snow feature remains pending build and CI verification on its feature branch.
 
 ## 6. Coordinate and Depth Conventions (Locked)
 
@@ -107,7 +108,7 @@ A feature is not complete because a header or target exists. Acceptance requires
 
 1. A complete implementation within the documented module boundary.
 2. Public API contracts and error behavior documented.
-3. Tests that fail when the behavior is broken, including relevant malformed-input and boundary cases.
-4. Successful configure, build, and CTest runs in the affected configurations.
-5. Updated implementation status and agent index where the change alters repository facts.
+3. Tests that fail when behavior is broken, including relevant malformed-input and boundary cases.
+4. Successful configure, build, and CTest runs in affected configurations.
+5. Updated implementation status and agent index where repository facts change.
 6. No claim of runtime, platform, graphics, or LLM capability without a working implementation and repeatable evidence.
