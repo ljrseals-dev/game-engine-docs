@@ -34,3 +34,17 @@ jobs:
       - name: Check CLI entry point
         working-directory: civil-rights
         run: PYTHONPATH=. python -m rightsctl --help
+
+  inspect-legacy-addon:
+    name: Inspect archived engine add-on
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: List and statically inspect archived add-on
+        run: |
+          unzip -l engines_addon/engine-cinema-module-only.zip
+          mkdir -p /tmp/engine-cinema-audit
+          unzip -q engines_addon/engine-cinema-module-only.zip -d /tmp/engine-cinema-audit
+          find /tmp/engine-cinema-audit -type f -print
+          echo '--- build/dependency/network/placeholder scan ---'
+          grep -RInE 'TODO|FIXME|stub|placeholder|mock|FetchContent|find_package|https?://|curl|wget|socket' /tmp/engine-cinema-audit || true
