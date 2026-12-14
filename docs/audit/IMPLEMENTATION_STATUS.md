@@ -49,7 +49,7 @@
 | Statute register | PARTIALLY_IMPLEMENTED | Official source catalog for requested statutes; most element/defense analyses remain incomplete |
 | Constitutional framework | PARTIALLY_IMPLEMENTED | Initial amendment matrix; not a comprehensive doctrine guide |
 | Case-law register/search | PARTIALLY_IMPLEMENTED | 14 Supreme Court citations indexed and searchable; holdings, dissents, subsequent treatment and current precedential status remain UNVERIFIED |
-| Public-records requests | PARTIALLY_IMPLEMENTED | Agency, request date, legal basis, scope, user-entered deadline, response events, redactions, exemptions, appeals, received evidence |
+| Public-records requests | PARTIALLY_IMPLEMENTED | Agency, request date, legal basis, scope, user-entered deadline, append-only response events, redactions, exemptions, appeals, received evidence |
 | Agency/pattern analysis | NOT_IMPLEMENTED | No Monell/pattern-or-practice evidence module |
 | Witness/statement protection | NOT_IMPLEMENTED | No witness identity/statement subsystem; no access controls exist |
 | Reports/exports | PARTIALLY_IMPLEMENTED | JSON case export only; no PDF/HTML/Markdown/CSV report suite or redaction engine |
@@ -80,7 +80,7 @@
 - Workflow: `.github/workflows/civil-rights-tests.yml`
 - Matrix: Python 3.11, 3.12, 3.13.
 - Test suite currently contains 15 unit/CLI tests.
-- Earlier commit `68e5d9c341eb57ca44737b83135d4ad3a43b4c50`: Python 3.12 and 3.13 each passed 7 tests and CLI help; run `49184770356`. Python 3.11 was still queued at that snapshot.
+- Earlier commit `68e5d9c341eb57ca44737b83135d4ad3a43b4c50`: Python 3.12 and 3.13 each passed 7 tests and CLI help; run `49184770356`. Python 3.11 was still queued at that snapshot. This evidence predates the current 18-test suite and must not be treated as verification of the latest code.
 - Later changes added rights-issue records, court-source requirements, public-records request tracking, legal search, and additional tests. Current branch-head matrix: PENDING; do not extrapolate earlier success to later code.
 
 ### Existing engine CI
