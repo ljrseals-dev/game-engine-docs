@@ -7,7 +7,7 @@
 int main() {
     using namespace engine::physics::snow;
 
-    SnowReservoir snow{250.0, -8.0, 12.0};
+    SnowReservoir snow{1.0, 0.0, 1.0};
     WaterLedger water{};
     Droplet droplet{{0.0F, 0.0F, 0.0F}, {}, 0.0};
     FrameParameters frame;
@@ -39,6 +39,11 @@ int main() {
             std::cerr << "SNOW_SCENE_FAIL frame=" << i << '\n';
             return 1;
         }
+    }
+
+    if (water.input_m3 <= 0.0) {
+        std::cerr << "SNOW_SCENE_FAIL: no melt water was produced\\n";
+        return 1;
     }
 
     std::cout << "SNOW_SCENE_PASS frames=" << frames
