@@ -64,6 +64,16 @@
       "status": "OFFICIAL_CHAPTER_SOURCE_VERIFIED"
     },
     {
+      "citation": "42 U.S.C. § 1983",
+      "title": "Civil action for deprivation of rights",
+      "url": "https://uscode.house.gov/us/usc/119-124/t42/s1983/",
+      "authority_type": "FEDERAL_CIVIL_STATUTE",
+      "scope_note": "Civil cause of action against a person acting under color of state or territorial law (including D.C.) for deprivation of federal rights. It is not itself a substantive right and is not a general claim against federal actors. Personal involvement, causation, municipal liability, immunities, remedies, limitations and procedural rules require separate controlling-authority research.",
+      "element_analysis": "PARTIAL SOURCE REVIEW",
+      "defenses_and_jurisdiction": "NOT COMPLETED",
+      "status": "SOURCE_LINK_VERIFIED"
+    },
+    {
       "citation": "42 U.S.C. § 1985",
       "title": "Conspiracy to interfere with civil rights",
       "url": "https://uscode.house.gov/us/usc/119-134/t42/s1985/",
