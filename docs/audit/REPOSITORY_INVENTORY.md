@@ -1,70 +1,121 @@
 # Repository Inventory — Civil Rights Platform Baseline
 
 **Repository:** `ljrseals-dev/game-engine-docs`  
-**Audited ref:** `main` at `93482b5dbacb815226688f6ad1461974cc40ca5c`  
+**Audited baseline:** `main@93482b5dbacb815226688f6ad1461974cc40ca5c`  
 **Audit branch:** `feature/civil-rights-accountability-audit`  
-**Review date:** 2026-12-13  
-**Status:** PARTIAL — remote GitHub inspection; complete local checkout inventory NOT RUN.
+**Review date:** 2026-12-13 / 2026-12-14 UTC  
+**Status:** TRACKED-TREE INVENTORY COMPLETE; ARCHIVE AND RUNTIME VERIFICATION PENDING.
 
-## Scope and evidence limits
+## Inventory method and limits
 
-The GitHub connector was used to inspect the root listing, primary build and agent-contract files, selected documentation, module directory listings, selected public headers and implementation files, test registration, and workflow directory listing. It does not provide a repository-wide local checkout, filesystem scan, or executable environment in this session. Accordingly, this document is a traceable baseline, not a claim that every file, nested directory, dependency, or code path has been inspected. Full inventory and local verification remain UNVERIFIED.
+The complete recursive Git tree at the baseline commit was retrieved from GitHub. It contains **117 tree entries, 60 tracked files, and 57 directories/tree nodes**. The tracked-file set comprises **59 UTF-8 text files and one binary ZIP archive**. Every text file was retrieved and scanned for common unfinished-code markers, external-network/dependency indicators, and shell/process-launch patterns. Selected code, tests, build files, agent contract, and project documentation were also read in detail.
 
-## Root entries observed
+The binary ZIP cannot be decoded by the text-file reader. A CI job now extracts and inventories it; its contents and provenance remain pending until that job completes. No local checkout, local compiler, or local test runner was available in this review. Therefore source-level static inventory is complete, but runtime verification is not.
 
-- `.github/`
-- `AGENTS.md`
-- `CMakeLists.txt`
-- `CMakePresets.json`
-- `LICENSE`
-- `README.md`
-- `cmake/`
-- `docs/`
-- `engine-assets/`
-- `engine-core/`
-- `engine-ecs/`
-- `engine-editor/`
-- `engine-physics/`
-- `engine-renderer/`
-- `engine-rhi/`
-- `engine-sprites/`
-- `engines_addon/`
-- `llms.txt`
-- `samples/`
-- `tests/`
+## Complete tracked file list at audited baseline
 
-The root listing is the GitHub directory response observed during this review. The `engines_addon/` subtree and all nested files have not yet been inventoried.
+```text
+.github/workflows/engine-build.yml
+.github/workflows/readme-validation.yml
+AGENTS.md
+CMakeLists.txt
+CMakePresets.json
+LICENSE
+README.md
+cmake/CompilerWarnings.cmake
+cmake/EngineOptions.cmake
+cmake/Sanitizers.cmake
+docs/ARCHITECTURE.md
+docs/BUILD_CONFIGURATION.md
+docs/HEURISTICS.md
+docs/IMPLEMENTATION_STATUS.md
+docs/SCENE_INTEGRATION_TEST.md
+docs/SPRITE_SYSTEM.md
+engine-assets/CMakeLists.txt
+engine-assets/include/engine/assets/assets.hpp
+engine-assets/src/assets.cpp
+engine-core/CMakeLists.txt
+engine-core/include/engine/core/allocator.hpp
+engine-core/include/engine/core/clock.hpp
+engine-core/include/engine/core/job_system.hpp
+engine-core/include/engine/core/math.hpp
+engine-core/src/allocator.cpp
+engine-core/src/clock.cpp
+engine-core/src/job_system.cpp
+engine-core/src/math.cpp
+engine-ecs/CMakeLists.txt
+engine-ecs/include/engine/ecs/entity.hpp
+engine-ecs/include/engine/ecs/registry.hpp
+engine-ecs/include/engine/ecs/transform.hpp
+engine-ecs/src/registry.cpp
+engine-ecs/src/transform.cpp
+engine-editor/CMakeLists.txt
+engine-editor/include/engine/editor/editor.hpp
+engine-editor/src/editor.cpp
+engine-physics/CMakeLists.txt
+engine-physics/include/engine/physics/physics.hpp
+engine-physics/src/physics.cpp
+engine-renderer/CMakeLists.txt
+engine-renderer/include/engine/renderer/renderer.hpp
+engine-renderer/src/renderer.cpp
+engine-rhi/CMakeLists.txt
+engine-rhi/include/engine/rhi/rhi.hpp
+engine-rhi/src/rhi.cpp
+engine-sprites/CMakeLists.txt
+engine-sprites/include/engine/sprites/sprite.hpp
+engine-sprites/src/sprite.cpp
+engines_addon/engine-cinema-module-only.zip
+llms.txt
+samples/CMakeLists.txt
+samples/engine_smoke.cpp
+samples/scene_integration.cpp
+tests/CMakeLists.txt
+tests/test_allocator.cpp
+tests/test_ecs.cpp
+tests/test_math.cpp
+tests/test_modules.cpp
+tests/test_sprites.cpp
+```
 
-## Existing project structure and observed purpose
+## Module inventory and implementation boundary
 
-| Path | Observed responsibility | Status |
+| Path | Responsibility | Status |
 |---|---|---|
-| `engine-core/` | Math, allocators, job system, fixed-step clock | PARTIALLY_VERIFIED |
-| `engine-ecs/` | Generational entities, sparse-set components, transforms | PARTIALLY_VERIFIED |
-| `engine-rhi/` | Resource and command APIs with deterministic Null backend | PARTIALLY_VERIFIED |
-| `engine-renderer/` | Camera, render graph, headless RHI submission | PARTIALLY_VERIFIED |
-| `engine-physics/` | AABB/BVH broad-phase and basic integration | PARTIALLY_VERIFIED |
-| `engine-assets/` | Mesh validation and versioned binary serialization | PARTIALLY_VERIFIED |
-| `engine-editor/` | Editor state model and profiler aggregation | PARTIALLY_VERIFIED |
-| `engine-sprites/` | CPU sprite textures, palette, animation, compositing and bake | PARTIALLY_VERIFIED |
-| `tests/` | CTest executables for math, allocator, ECS, modules and sprites | PARTIALLY_VERIFIED |
-| `samples/` | Headless smoke and scene integration programs | PARTIALLY_VERIFIED |
-| `cmake/` | Compiler warnings, options, sanitizer configuration | DIRECTORY_OBSERVED |
-| `docs/` | Architecture, build, heuristics, status, scene and sprite docs | PARTIALLY_VERIFIED |
-| `.github/workflows/` | Engine build and README validation workflows | DIRECTORY_OBSERVED |
-| `engines_addon/` | Not inspected | UNVERIFIED |
+| `engine-core/` | Math, allocators, job system, fixed-step clock | IMPLEMENTED; current branch CI verification pending |
+| `engine-ecs/` | Generational entities, sparse-set components, transform hierarchy | IMPLEMENTED; current branch CI verification pending |
+| `engine-rhi/` | Resource/command API and deterministic Null backend | IMPLEMENTED; Null backend only |
+| `engine-renderer/` | Camera, render graph, headless submission | IMPLEMENTED; no visible GPU output |
+| `engine-physics/` | AABB/BVH broad phase and basic integration | IMPLEMENTED; not a full solver |
+| `engine-assets/` | Validated versioned binary mesh serialization | IMPLEMENTED; no interchange importers |
+| `engine-editor/` | Editor state model and profiler aggregation | IMPLEMENTED; no GUI |
+| `engine-sprites/` | Indexed/RGBA CPU sprite compositor and bake tools | IMPLEMENTED; no GPU sprite backend |
+| `tests/` | Five CTest executables | IMPLEMENTED; execution at branch head pending |
+| `samples/` | Headless smoke and scene integration programs | IMPLEMENTED; execution at branch head pending |
+| `engines_addon/engine-cinema-module-only.zip` | Archived cinema add-on | UNVERIFIED pending archive inspection |
 
-## Baseline build and test registration
+## Static scan results
 
-Top-level CMake uses C++20, extensions disabled, and adds eight engine module targets. Tests and samples are controlled by options defaulting ON. CTest registers five executables: math, allocator, ECS, modules, and sprites. Presets define Debug, Debug with ASan/UBSan, and Release.
+All 59 text files were fetched and scanned. No source/build/test file contained a TODO, FIXME, stub, placeholder, mock, URL, socket/curl/wget use, or direct shell/process-launch call. The only marker matches were in agent instructions and docs describing the prohibition on stubs/TODOs or historical placeholders already fixed. No CMake `FetchContent` or `find_package` declaration was found in the inspected build files. These are static scan results, not a guarantee against obfuscated or indirect runtime behavior.
 
-**Build/test execution in this review:** NOT RUN. The GitHub connector reads repository content but does not provide a local source checkout/build runtime. Historical CI evidence documented in `docs/IMPLEMENTATION_STATUS.md` is tied to earlier commit `e7b81faa1d32cbe127580a19a8417ffe9ac61cdb`, not this audited head.
+## Build and test registration
 
-## Required completion work
+- CMake minimum: 3.20; presets require CMake 3.21+.
+- Language: C++20, extensions disabled.
+- Presets: Debug, Debug + ASan/UBSan, Release.
+- Tests: math, allocator, ECS, modules, sprites, and the headless scene integration test (registered by samples when tests are enabled).
+- Samples: headless renderer smoke and scene integration.
+- CI: pinned checkout action; GCC build matrix and README contract validation. A separate Python test matrix now covers the civil-rights CLI.
 
-1. Obtain a complete checkout or complete recursive Git tree.
-2. Enumerate every tracked file and nested directory, including `engines_addon/`, workflow files, and all module sources.
-3. Inspect all public headers, implementation files, module CMake files, test sources, samples, and configuration scripts.
-4. Search all tracked text for TODO/FIXME/stub/mock/placeholder markers and suspicious network/dependency declarations; code-search queries returned no results, but the search index did not establish a complete negative finding.
-5. Run clean Debug, sanitizer, and Release builds plus CTest and capture exact outputs.
-6. Update this inventory with exact counts and per-file findings before Milestone A is marked VERIFIED.
+The historical `docs/IMPLEMENTATION_STATUS.md` reports earlier 4/4 CTest results at commit `e7b81faa1d32cbe127580a19a8417ffe9ac61cdb`; those historical counts/results should not be mistaken for the present six registered tests or for CI on this audit branch.
+
+## Dependency and archive follow-up
+
+No third-party library dependency was declared in the reviewed CMake files. The existing C++ build relies on the standard library and CMake/Ninja/compiler toolchain. The archived ZIP is 24,050 bytes, blob SHA `ef4835a930d3469b75b02ac93a8cb4ec4b51fccd`. Its internal paths, source, dependencies, license/provenance, and buildability are pending the archive-inspection CI job.
+
+## Runtime verification
+
+- Clean Debug configure/build/CTest: PENDING CI.
+- ASan/UBSan configure/build/CTest: PENDING CI.
+- Release configure/build/CTest: PENDING CI.
+- Python CLI tests: PENDING latest commit CI; prior commits passed on Python 3.12 and 3.13.
+- Security, backup/restore, data-retention, and encryption tests: NOT IMPLEMENTED.
