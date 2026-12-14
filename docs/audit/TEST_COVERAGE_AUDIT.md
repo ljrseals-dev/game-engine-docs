@@ -44,3 +44,10 @@ Configure, build, CTest, sanitizer tests, coverage instrumentation, security tes
 ## Acceptance gap
 
 No coverage percentage is claimed. Milestone A cannot be marked VERIFIED until test sources and workflows are reviewed and the clean-checkout build/test commands are executed with exact output captured.
+
+
+## Civil-rights CLI test coverage (new subproject)
+
+The separate `civil-rights/tests/` suite currently contains 18 standard-library unittest cases covering case/incident creation, exact/approximate/unknown time validation, timezone requirements, evidence acquisition and SHA-256 verification, modified evidence detection, symlink rejection, path-escape rejection, custody append-only behavior and tamper detection, rights-issue evidence relationships, court-status source/review gates, public-records request/response lifecycle, SQLite schema version, and legal authority search/list commands. The Python 3.11/3.12/3.13 workflow is configured. The latest branch-head run is still pending; prior 7-test success on Python 3.12/3.13 predates the expanded suite.
+
+No test coverage percentage is claimed. Encryption, RBAC, witness confidentiality, backups, retention, legal citations/subsequent treatment, report redaction, and AI safety tests are not implemented because those features are not implemented.
