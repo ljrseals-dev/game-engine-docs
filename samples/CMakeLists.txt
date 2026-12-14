@@ -12,6 +12,13 @@ target_link_libraries(engine_scene_integration PRIVATE
 engine_set_strict_warnings(engine_scene_integration)
 engine_enable_sanitizers(engine_scene_integration)
 
+# Headless reduced-order snow simulation sample; no graphics backend required.
+add_executable(engine_snow_scene snow_scene.cpp)
+target_link_libraries(engine_snow_scene PRIVATE engine-physics engine_options)
+engine_set_strict_warnings(engine_snow_scene)
+engine_enable_sanitizers(engine_snow_scene)
+
 if(ENGINE_BUILD_TESTS)
     add_test(NAME engine_scene_integration COMMAND engine_scene_integration)
+    add_test(NAME engine_snow_scene COMMAND engine_snow_scene)
 endif()

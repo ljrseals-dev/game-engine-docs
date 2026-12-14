@@ -1,4 +1,4 @@
-add_library(engine-physics STATIC src/physics.cpp)
+add_library(engine-physics STATIC src/physics.cpp src/snow.cpp)
 target_include_directories(engine-physics PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>

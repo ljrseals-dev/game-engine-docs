@@ -16,12 +16,12 @@ A modular C++20 3D game-engine foundation with a headless, deterministic develop
 | `engine-ecs` | Generational entities, sparse-set component storage, transform hierarchy/propagation | ECS foundation |
 | `engine-rhi` | Resource descriptions, host-visible buffers/textures, command recording, swapchain state, device API, deterministic Null backend | Null backend only; no native GPU backend |
 | `engine-renderer` | Camera matrices, dependency-ordered render graph, frame recording and RHI submission | Headless submission; no visible rendering |
-| `engine-physics` | AABB overlap/ray tests, median-split BVH broad-phase queries, basic force/velocity integration | No full collision solver |
+| `engine-physics` | AABB overlap/ray tests, median-split BVH, basic integration, reduced-order snow melt/water accounting/LOD/optics | Snow CPU solver; not a full collision or snowpack solver |
 | `engine-assets` | Validated mesh data and versioned, checksummed little-endian binary mesh serialization | No glTF/OBJ/other interchange importer |
 | `engine-editor` | Panel state, generational entity selection, profiler sample aggregation | State/model layer; no graphical editor UI |
 | `engine-sprites` | RGBA and Indexed4 textures, palette cycling, sprite atlases/animation, CPU compositing, lossy character-art baking | CPU reference compositor; no GPU sprite backend |
 
-These modules are compiled targets, not merely roadmap labels. The repository also includes independent CTest executables, a 120-frame headless scene integration test with CSV diagnostics, and a headless smoke sample. The sprite test verifies pixel output and lossy Indexed4 character-art conversion.
+The modules are compiled targets, not merely roadmap labels. The repository includes independent CTest executables, a 120-frame headless scene integration test, a headless smoke sample, and a reduced-order snow simulation sample. The snow physics test covers water conservation, LOD continuity, melt scaling, Fresnel limits, static-camera NaN checks, no-bake metadata rejection, and the hero-area cap.
 
 ## Build and test
 
@@ -72,7 +72,14 @@ Useful options:
 - `ENGINE_ENABLE_UBSAN` (default: `OFF`)
 - `ENGINE_ENABLE_TSAN` (default: `OFF`)
 
-See [Build Configuration](docs/BUILD_CONFIGURATION.md) for the preset workflow and [Implementation Status](docs/IMPLEMENTATION_STATUS.md) for verification evidence and limitations.
+Focused snow verification:
+
+```sh
+ctest --test-dir build --output-on-failure -R snow
+./build/samples/engine_snow_scene
+```
+
+See [Build Configuration](docs/BUILD_CONFIGURATION.md), [Snow Physics](docs/SNOW_PHYSICS.md), and [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
 
 ## CI
 
@@ -103,7 +110,7 @@ This repository is a **headless engine foundation**, not a completed desktop-ren
 - The renderer records/submits through the Null RHI path; it does not display graphics.
 - The asset module serializes the engine's own binary mesh representation; interchange importers/exporters are not implemented.
 - The editor is a state/model layer, not a dockable graphical application. Scene serialization and live code hot reload are not implemented.
-- Physics provides broad-phase spatial queries and basic integration, not a full collision solver or production rigid-body simulation.
+- General physics still provides broad-phase spatial queries and basic integration. Snow physics is a reduced-order CPU subsystem, not a full snowpack, fluid, or collision solver.
 
 The next substantial engineering gates are a real platform/windowing layer, at least one native graphics backend with an end-to-end rendered frame, asset interchange import with hostile-input coverage, and deeper physics/editor implementations. Each gate must retain the offline-agent hardening rules and be marked complete only after implementation and repeatable tests demonstrate it.
 
@@ -112,6 +119,7 @@ The next substantial engineering gates are a real platform/windowing layer, at l
 - [Architecture and implementation contract](docs/ARCHITECTURE.md)
 - [Build configuration](docs/BUILD_CONFIGURATION.md)
 - [Implementation and verification status](docs/IMPLEMENTATION_STATUS.md)
+- [Reduced-order snow physics](docs/SNOW_PHYSICS.md)
 - [Sprite system contracts and bake pipeline](docs/SPRITE_SYSTEM.md)
 - [Headless scene integration test](docs/SCENE_INTEGRATION_TEST.md)
 - [Offline agent heuristics](docs/HEURISTICS.md)
