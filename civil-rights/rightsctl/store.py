@@ -199,6 +199,9 @@ class Store:
                 if "adjudication_source" not in columns:
                     db.execute("ALTER TABLE legal_issues ADD COLUMN adjudication_source TEXT NOT NULL DEFAULT ''")
                 db.execute("PRAGMA user_version = 2")
+            if version < 3:
+                # SCHEMA above creates the public-records request/event tables idempotently.
+                db.execute("PRAGMA user_version = 3")
             db.commit()
         finally:
             db.close()
