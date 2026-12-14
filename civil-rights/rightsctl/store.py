@@ -372,6 +372,72 @@ class Store:
             self._append_custody(db, evidence_id, action, actor, details)
             self._append_audit(db, "EVIDENCE_" + action, actor, evidence_id, details)
 
+    def create_legal_issue(self, case_id: str, right: str, legal_test: str,
+                           classification: str, actor: str,
+                           incident_id: str | None = None,
+                           supporting_evidence: list[str] | None = None,
+                           contradictory_evidence: list[str] | None = None,
+                           missing_information: str = "",
+                           potential_defenses: str = "",
+                           jurisdiction_notes: str = "",
+                           attorney_review_required: bool = True) -> str:
+        allowed = {"POSSIBLE_ISSUE", "EVIDENCE_SUPPORTS", "EVIDENCE_CONTRADICTS",
+                   "INSUFFICIENT_INFORMATION", "LEGAL_REVIEW_REQUIRED",
+                   "COURT_FOUND_VIOLATION", "COURT_REJECTED_CLAIM"}
+        if classification not in allowed:
+            raise ValueError(f"classification must be one of {sorted(allowed)}")
+        if not right.strip() or not legal_test.strip() or not actor.strip():
+            raise ValueError("right, legal test, and actor are required")
+        supporting = list(dict.fromkeys(supporting_evidence or []))
+        contradictory = list(dict.fromkeys(contradictory_evidence or []))
+        issue_id = str(uuid.uuid4())
+        with self.connection() as db:
+            if db.execute("SELECT 1 FROM cases WHERE id=?", (case_id,)).fetchone() is None:
+                raise ValueError("case does not exist")
+            if incident_id and db.execute(
+                "SELECT 1 FROM incidents WHERE id=? AND case_id=?", (incident_id, case_id)
+            ).fetchone() is None:
+                raise ValueError("incident does not exist in the selected case")
+            all_evidence = set(supporting + contradictory)
+            for evidence_id in all_evidence:
+                if db.execute(
+                    "SELECT 1 FROM evidence WHERE id=? AND case_id=?", (evidence_id, case_id)
+                ).fetchone() is None:
+                    raise ValueError(f"evidence does not exist in the selected case: {evidence_id}")
+            db.execute(
+                """INSERT INTO legal_issues
+                   (id,case_id,incident_id,right_potentially_implicated,legal_test,
+                    classification,missing_information,potential_defenses,jurisdiction_notes,
+                    attorney_review_required,created_at)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                (issue_id, case_id, incident_id, right.strip(), legal_test.strip(),
+                 classification, missing_information, potential_defenses,
+                 jurisdiction_notes, int(attorney_review_required), utc_now()),
+            )
+            for evidence_id in supporting:
+                db.execute("INSERT INTO issue_evidence VALUES(?,?,?)",
+                           (issue_id, evidence_id, "SUPPORTS"))
+            for evidence_id in contradictory:
+                db.execute("INSERT INTO issue_evidence VALUES(?,?,?)",
+                           (issue_id, evidence_id, "CONTRADICTS"))
+            self._append_audit(db, "LEGAL_ISSUE_RECORDED", actor, issue_id,
+                               f"classification={classification}; attorney_review_required={int(attorney_review_required)}")
+        return issue_id
+
+    def list_legal_issues(self, case_id: str) -> list[dict[str, Any]]:
+        with self.connection() as db:
+            if db.execute("SELECT 1 FROM cases WHERE id=?", (case_id,)).fetchone() is None:
+                raise ValueError("case does not exist")
+            issues = [dict(row) for row in db.execute(
+                "SELECT * FROM legal_issues WHERE case_id=? ORDER BY created_at,id", (case_id,)
+            )]
+            for issue in issues:
+                issue["evidence_links"] = [dict(row) for row in db.execute(
+                    "SELECT evidence_id,relationship FROM issue_evidence WHERE issue_id=? ORDER BY relationship,evidence_id",
+                    (issue["id"],)
+                )]
+        return issues
+
     def timeline(self, case_id: str) -> list[sqlite3.Row]:
         with self.connect() as db:
             if db.execute("SELECT 1 FROM cases WHERE id=?", (case_id,)).fetchone() is None:
@@ -397,8 +463,14 @@ class Store:
             custody = [dict(x) for x in db.execute(
                 """SELECT c.* FROM custody_events c JOIN evidence e ON e.id=c.evidence_id
                    WHERE e.case_id=? ORDER BY c.rowid""", (case_id,))]
+            issues = [dict(x) for x in db.execute(
+                "SELECT * FROM legal_issues WHERE case_id=? ORDER BY created_at", (case_id,))]
+            for issue in issues:
+                issue["evidence_links"] = [dict(x) for x in db.execute(
+                    "SELECT evidence_id,relationship FROM issue_evidence WHERE issue_id=? ORDER BY relationship,evidence_id",
+                    (issue["id"],))]
         return {"case": dict(case), "incidents": incidents,
-                "evidence": evidence, "custody_events": custody,
+                "evidence": evidence, "custody_events": custody, "legal_issues": issues,
                 "disclaimer": "Records are not findings of fact or legal conclusions."}
 
     def verify_audit_chains(self) -> tuple[bool, list[str]]:
