@@ -61,6 +61,14 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("--limitations", default="")
     verify = evidence_sub.add_parser("verify")
     verify.add_argument("--evidence-id", required=True)
+    custody = evidence_sub.add_parser("custody", help="append a custody/access event")
+    custody_sub = custody.add_subparsers(dest="custody_command", required=True)
+    custody_add = custody_sub.add_parser("add")
+    custody_add.add_argument("--evidence-id", required=True)
+    custody_add.add_argument("--action", choices=["ACCESSED", "TRANSFERRED", "COPIED",
+                              "ANNOTATED_WORKING_COPY_CREATED", "RETURNED", "OTHER"],
+                             required=True)
+    custody_add.add_argument("--details", default="")
 
     timeline = sub.add_parser("timeline", help="view the incident event ledger")
     timeline_sub = timeline.add_subparsers(dest="timeline_command", required=True)
@@ -119,6 +127,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"sha256={digest}")
             print("VERIFIED: stored bytes match acquisition digest" if ok else "FAILED: stored bytes differ from acquisition digest")
             return 0 if ok else 2
+        if args.command == "evidence" and args.evidence_command == "custody":
+            store.record_custody_event(args.evidence_id, args.action, actor, args.details)
+            print("Custody event appended.")
+            return 0
         if args.command == "timeline":
             for row in store.timeline(args.case_id):
                 stamp = row["occurred_at"] or "TIME UNKNOWN"
