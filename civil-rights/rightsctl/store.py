@@ -487,6 +487,106 @@ class Store:
                 )]
         return issues
 
+    def add_public_records_request(self, case_id: str, agency: str, request_date: str,
+                                   subject: str, legal_basis: str, scope: str,
+                                   actor: str, response_deadline: str | None = None) -> str:
+        for label, value in (("request_date", request_date), ("response_deadline", response_deadline)):
+            if value:
+                try:
+                    from datetime import date
+                    date.fromisoformat(value)
+                except ValueError as exc:
+                    raise ValueError(f"{label} must be YYYY-MM-DD") from exc
+        if not all(x.strip() for x in (agency, subject, legal_basis, scope, actor)):
+            raise ValueError("agency, subject, legal basis, scope, and actor are required")
+        request_id = str(uuid.uuid4())
+        with self.connection() as db:
+            if db.execute("SELECT 1 FROM cases WHERE id=?", (case_id,)).fetchone() is None:
+                raise ValueError("case does not exist")
+            db.execute(
+                """INSERT INTO public_records_requests
+                   (id,case_id,agency,request_date,subject,legal_basis,scope,response_deadline,created_at)
+                   VALUES(?,?,?,?,?,?,?,?,?)""",
+                (request_id, case_id, agency.strip(), request_date, subject.strip(),
+                 legal_basis.strip(), scope.strip(), response_deadline, utc_now()),
+            )
+            self._append_audit(db, "PUBLIC_RECORDS_REQUEST_CREATED", actor, request_id,
+                               f"agency={agency}; request_date={request_date}")
+        return request_id
+
+    def append_public_records_event(self, request_id: str, event_type: str, event_date: str,
+                                    actor: str, details: str = "", redactions: str = "",
+                                    exemptions: str = "", appeal_status: str = "NOT_APPLICABLE",
+                                    received_evidence_id: str | None = None) -> str:
+        allowed_events = {"ACKNOWLEDGED", "CLARIFICATION_REQUESTED", "FEE_NOTICE",
+                          "PARTIAL_RESPONSE", "FINAL_RESPONSE", "DENIAL", "APPEAL_FILED",
+                          "APPEAL_DECISION", "DOCUMENTS_RECEIVED", "OTHER"}
+        allowed_appeal = {"NOT_APPLICABLE", "NOT_FILED", "PENDING", "GRANTED",
+                          "DENIED", "PARTIALLY_GRANTED", "CLOSED"}
+        if event_type not in allowed_events or appeal_status not in allowed_appeal:
+            raise ValueError("invalid public-records event type or appeal status")
+        try:
+            from datetime import date
+            date.fromisoformat(event_date)
+        except ValueError as exc:
+            raise ValueError("event_date must be YYYY-MM-DD") from exc
+        if not actor.strip():
+            raise ValueError("actor is required")
+        event_id = str(uuid.uuid4())
+        with self.connection() as db:
+            request = db.execute(
+                "SELECT case_id FROM public_records_requests WHERE id=?", (request_id,)
+            ).fetchone()
+            if request is None:
+                raise ValueError("public-records request not found")
+            if received_evidence_id and db.execute(
+                "SELECT 1 FROM evidence WHERE id=? AND case_id=?",
+                (received_evidence_id, request["case_id"]),
+            ).fetchone() is None:
+                raise ValueError("received evidence must belong to the request's case")
+            previous = db.execute(
+                "SELECT event_hash FROM public_records_events WHERE request_id=? ORDER BY rowid DESC LIMIT 1",
+                (request_id,),
+            ).fetchone()
+            previous_hash = previous["event_hash"] if previous else "0" * 64
+            payload = {"request_id": request_id, "event_type": event_type,
+                       "event_date": event_date, "details": details,
+                       "redactions": redactions, "exemptions": exemptions,
+                       "appeal_status": appeal_status,
+                       "received_evidence_id": received_evidence_id,
+                       "actor": actor, "previous_hash": previous_hash}
+            event_hash = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+            db.execute(
+                """INSERT INTO public_records_events
+                   (id,request_id,event_type,event_date,details,redactions,exemptions,
+                    appeal_status,received_evidence_id,actor,previous_hash,event_hash)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (event_id, request_id, event_type, event_date, details, redactions,
+                 exemptions, appeal_status, received_evidence_id, actor,
+                 previous_hash, event_hash),
+            )
+            self._append_audit(db, "PUBLIC_RECORDS_EVENT_ADDED", actor, event_id,
+                               f"request_id={request_id}; event_type={event_type}")
+        return event_id
+
+    def list_public_records_requests(self, case_id: str) -> list[dict[str, Any]]:
+        with self.connection() as db:
+            if db.execute("SELECT 1 FROM cases WHERE id=?", (case_id,)).fetchone() is None:
+                raise ValueError("case does not exist")
+            requests = [dict(row) for row in db.execute(
+                "SELECT * FROM public_records_requests WHERE case_id=? ORDER BY request_date,id",
+                (case_id,),
+            )]
+            for request in requests:
+                request["events"] = [dict(row) for row in db.execute(
+                    "SELECT * FROM public_records_events WHERE request_id=? ORDER BY event_date,rowid",
+                    (request["id"],),
+                )]
+                request["current_status"] = (
+                    request["events"][-1]["event_type"] if request["events"] else request["status"]
+                )
+        return requests
+
     def timeline(self, case_id: str) -> list[sqlite3.Row]:
         with self.connect() as db:
             if db.execute("SELECT 1 FROM cases WHERE id=?", (case_id,)).fetchone() is None:
@@ -514,12 +614,19 @@ class Store:
                    WHERE e.case_id=? ORDER BY c.rowid""", (case_id,))]
             issues = [dict(x) for x in db.execute(
                 "SELECT * FROM legal_issues WHERE case_id=? ORDER BY created_at", (case_id,))]
+            records_requests = [dict(x) for x in db.execute(
+                "SELECT * FROM public_records_requests WHERE case_id=? ORDER BY request_date", (case_id,))]
+            for request in records_requests:
+                request["events"] = [dict(x) for x in db.execute(
+                    "SELECT * FROM public_records_events WHERE request_id=? ORDER BY event_date,rowid",
+                    (request["id"],))]
             for issue in issues:
                 issue["evidence_links"] = [dict(x) for x in db.execute(
                     "SELECT evidence_id,relationship FROM issue_evidence WHERE issue_id=? ORDER BY relationship,evidence_id",
                     (issue["id"],))]
         return {"case": dict(case), "incidents": incidents,
                 "evidence": evidence, "custody_events": custody, "legal_issues": issues,
+                "public_records_requests": records_requests,
                 "disclaimer": "Records are not findings of fact or legal conclusions."}
 
     def verify_audit_chains(self) -> tuple[bool, list[str]]:
@@ -541,6 +648,23 @@ class Store:
                     expected = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
                     if row["previous_hash"] != previous or row["event_hash"] != expected:
                         errors.append(f"custody chain invalid for evidence {evidence['id']} at event {row['id']}")
+                    previous = row["event_hash"]
+            for request in db.execute("SELECT id FROM public_records_requests ORDER BY id"):
+                previous = "0" * 64
+                rows = db.execute(
+                    "SELECT * FROM public_records_events WHERE request_id=? ORDER BY rowid",
+                    (request["id"],),
+                )
+                for row in rows:
+                    payload = {"request_id": row["request_id"], "event_type": row["event_type"],
+                               "event_date": row["event_date"], "details": row["details"],
+                               "redactions": row["redactions"], "exemptions": row["exemptions"],
+                               "appeal_status": row["appeal_status"],
+                               "received_evidence_id": row["received_evidence_id"],
+                               "actor": row["actor"], "previous_hash": row["previous_hash"]}
+                    expected = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+                    if row["previous_hash"] != previous or row["event_hash"] != expected:
+                        errors.append(f"public-records chain invalid for request {request['id']} at event {row['id']}")
                     previous = row["event_hash"]
             previous = "0" * 64
             for row in db.execute("SELECT * FROM audit_events ORDER BY sequence"):
