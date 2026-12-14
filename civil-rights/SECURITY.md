@@ -21,6 +21,7 @@ The initial CLI is a single-user local application. It assumes the operator cont
 - No encryption at rest; SQLite and evidence bytes are plaintext.
 - No authenticated user identity; `--actor` is an operator-supplied label.
 - No role-based access control or case-level permission enforcement.
+- Public-records request history is hash-linked, but no multi-user access restriction exists for it.
 - No authenticated transport; application is local-only.
 - No independent trusted timestamping or digital signatures.
 - A privileged local administrator can replace files, alter the database schema, drop triggers, and recompute hashes.
