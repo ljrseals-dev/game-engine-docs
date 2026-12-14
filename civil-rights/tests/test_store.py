@@ -171,6 +171,34 @@ class StoreTests(unittest.TestCase):
         )
         self.assertEqual(self.store.list_legal_issues(self.case_id)[0]["id"], issue_id)
 
+    def test_public_records_request_tracks_response_and_received_evidence(self) -> None:
+        request_id = self.store.add_public_records_request(
+            self.case_id, "Fictional City Records Office", "2026-01-10",
+            "Training request", "State public-records act (fictional example)",
+            "Request a fictional policy document", "tester", "2026-02-10",
+        )
+        self.store.append_public_records_event(
+            request_id, "ACKNOWLEDGED", "2026-01-12", "tester",
+            details="Fictional acknowledgement",
+        )
+        source = self.root.parent / "response.pdf"
+        source.write_bytes(b"fictional response document")
+        evidence_id, _ = self.store.ingest_evidence(
+            self.case_id, source, "Fictional agency response", "downloaded from public portal",
+            "tester", "tester",
+        )
+        self.store.append_public_records_event(
+            request_id, "DOCUMENTS_RECEIVED", "2026-01-20", "tester",
+            details="One fictional document received", redactions="Names removed in sample",
+            exemptions="Fictional exemption code for training only",
+            appeal_status="NOT_FILED", received_evidence_id=evidence_id,
+        )
+        item = self.store.list_public_records_requests(self.case_id)[0]
+        self.assertEqual(item["current_status"], "DOCUMENTS_RECEIVED")
+        self.assertEqual(len(item["events"]), 2)
+        self.assertEqual(item["events"][-1]["received_evidence_id"], evidence_id)
+        self.assertTrue(self.store.verify_audit_chains()[0])
+
     def test_reject_incident_from_another_case(self) -> None:
         other_case = self.store.create_case("Other fictional case", "Unknown", "tester")
         other_incident = self.store.add_incident(other_case, "Other event", "tester")
