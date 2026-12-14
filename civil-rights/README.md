@@ -43,6 +43,8 @@ rightsctl --root ./private-workspace issue list --case-id CASE_UUID
 rightsctl --root ./private-workspace records request add --case-id CASE_UUID --agency "Example Agency" --request-date 2026-01-10 --subject "Policy records" --legal-basis "FOIA or applicable state law" --scope "Request scope" --response-deadline 2026-02-10
 rightsctl --root ./private-workspace records event add --request-id REQUEST_UUID --event-type ACKNOWLEDGED --event-date 2026-01-12 --details "Acknowledgement received"
 rightsctl --root ./private-workspace records request list --case-id CASE_UUID
+rightsctl --root ./private-workspace law list
+rightsctl --root ./private-workspace law search --query Monell
 rightsctl --root ./private-workspace timeline show --case-id CASE_UUID
 rightsctl --root ./private-workspace report export-json --case-id CASE_UUID --output ./case-export.json
 rightsctl --root ./private-workspace audit verify
