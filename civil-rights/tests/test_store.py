@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from rightsctl.store import Store
+
+
+class StoreTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name) / "workspace"
+        self.store = Store(self.root)
+        self.store.initialize()
+        self.case_id = self.store.create_case("Fictional demonstration", "Federal / fictional", "tester")
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def test_create_case_and_incident(self) -> None:
+        incident = self.store.add_incident(
+            self.case_id, "Fictional reported event", "tester",
+            occurred_at="2026-01-02T03:04:05-06:00", time_precision="EXACT",
+            timezone_name="America/Chicago",
+        )
+        self.assertEqual(len(self.store.timeline(self.case_id)), 1)
+        self.assertEqual(self.store.timeline(self.case_id)[0]["id"], incident)
+
+    def test_unknown_time_does_not_invent_timestamp(self) -> None:
+        self.store.add_incident(self.case_id, "Date not known", "tester")
+        row = self.store.timeline(self.case_id)[0]
+        self.assertIsNone(row["occurred_at"])
+        self.assertEqual(row["time_precision"], "UNKNOWN")
+
+    def test_reject_inconsistent_time_precision(self) -> None:
+        with self.assertRaises(ValueError):
+            self.store.add_incident(
+                self.case_id, "bad time", "tester",
+                occurred_at="2026-01-01T00:00:00Z", time_precision="UNKNOWN",
+            )
+
+    def test_evidence_ingest_hash_and_chain(self) -> None:
+        source = self.root.parent / "source.bin"
+        source.write_bytes(b"original evidence bytes\x00\x01")
+        evidence_id, digest = self.store.ingest_evidence(
+            self.case_id, source, "Fictional test fixture", "user supplied copy",
+            "tester", "tester", limitations="Synthetic fixture; not real evidence.",
+        )
+        ok, actual = self.store.verify_evidence(evidence_id)
+        self.assertTrue(ok)
+        self.assertEqual(actual, digest)
+        self.assertTrue(self.store.verify_audit_chains()[0])
+
+    def test_detect_modified_stored_evidence(self) -> None:
+        source = self.root.parent / "source.bin"
+        source.write_bytes(b"original")
+        evidence_id, _ = self.store.ingest_evidence(
+            self.case_id, source, "test", "copy", "tester", "tester"
+        )
+        with self.store.connect() as db:
+            stored = db.execute("SELECT stored_path FROM evidence WHERE id=?",
+                                (evidence_id,)).fetchone()["stored_path"]
+        target = self.root / stored
+        target.chmod(0o600)
+        target.write_bytes(b"changed")
+        ok, _ = self.store.verify_evidence(evidence_id)
+        self.assertFalse(ok)
+
+    def test_evidence_record_and_custody_are_append_only(self) -> None:
+        source = self.root.parent / "source.bin"
+        source.write_bytes(b"original")
+        evidence_id, _ = self.store.ingest_evidence(
+            self.case_id, source, "test", "copy", "tester", "tester"
+        )
+        with self.store.connect() as db:
+            with self.assertRaises(Exception):
+                db.execute("UPDATE evidence SET custodian='changed' WHERE id=?", (evidence_id,))
+            with self.assertRaises(Exception):
+                db.execute("DELETE FROM custody_events WHERE evidence_id=?", (evidence_id,))
+
+    def test_reject_incident_from_another_case(self) -> None:
+        other_case = self.store.create_case("Other fictional case", "Unknown", "tester")
+        other_incident = self.store.add_incident(other_case, "Other event", "tester")
+        source = self.root.parent / "source.bin"
+        source.write_bytes(b"evidence")
+        with self.assertRaises(ValueError):
+            self.store.ingest_evidence(
+                self.case_id, source, "test", "copy", "tester", "tester",
+                incident_id=other_incident,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
