@@ -70,6 +70,27 @@ def build_parser() -> argparse.ArgumentParser:
                              required=True)
     custody_add.add_argument("--details", default="")
 
+    issue = sub.add_parser("issue", help="record a structured, non-adjudicative rights issue")
+    issue_sub = issue.add_subparsers(dest="issue_command", required=True)
+    issue_add = issue_sub.add_parser("add")
+    issue_add.add_argument("--case-id", required=True)
+    issue_add.add_argument("--incident-id")
+    issue_add.add_argument("--right", required=True)
+    issue_add.add_argument("--legal-test", required=True)
+    issue_add.add_argument("--classification",
+        choices=["POSSIBLE_ISSUE", "EVIDENCE_SUPPORTS", "EVIDENCE_CONTRADICTS",
+                 "INSUFFICIENT_INFORMATION", "LEGAL_REVIEW_REQUIRED",
+                 "COURT_FOUND_VIOLATION", "COURT_REJECTED_CLAIM"],
+        default="INSUFFICIENT_INFORMATION")
+    issue_add.add_argument("--supporting-evidence-id", action="append", default=[])
+    issue_add.add_argument("--contradictory-evidence-id", action="append", default=[])
+    issue_add.add_argument("--missing-information", default="")
+    issue_add.add_argument("--potential-defenses", default="")
+    issue_add.add_argument("--jurisdiction-notes", default="")
+    issue_add.add_argument("--attorney-review-not-required", action="store_false",
+                           dest="attorney_review_required", default=True)
+    issue_sub.add_parser("list").add_argument("--case-id", required=True)
+
     timeline = sub.add_parser("timeline", help="view the incident event ledger")
     timeline_sub = timeline.add_subparsers(dest="timeline_command", required=True)
     show = timeline_sub.add_parser("show")
@@ -130,6 +151,24 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "evidence" and args.evidence_command == "custody":
             store.record_custody_event(args.evidence_id, args.action, actor, args.details)
             print("Custody event appended.")
+            return 0
+        if args.command == "issue" and args.issue_command == "add":
+            issue_id = store.create_legal_issue(
+                args.case_id, args.right, args.legal_test, args.classification, actor,
+                args.incident_id, args.supporting_evidence_id,
+                args.contradictory_evidence_id, args.missing_information,
+                args.potential_defenses, args.jurisdiction_notes,
+                args.attorney_review_required,
+            )
+            print(issue_id)
+            print("NOTE: issue classification is a research record, not a legal finding.")
+            return 0
+        if args.command == "issue" and args.issue_command == "list":
+            for item in store.list_legal_issues(args.case_id):
+                print(f"{item['id']} [{item['classification']}] {item['right_potentially_implicated']}")
+                print(f"  legal_test={item['legal_test']}")
+                print(f"  attorney_review_required={bool(item['attorney_review_required'])}")
+                print(f"  evidence_links={item['evidence_links']}")
             return 0
         if args.command == "timeline":
             for row in store.timeline(args.case_id):
