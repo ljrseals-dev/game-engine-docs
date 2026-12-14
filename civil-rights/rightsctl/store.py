@@ -1,0 +1,364 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import sqlite3
+import stat
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+SCHEMA = """
+PRAGMA foreign_keys = ON;
+CREATE TABLE IF NOT EXISTS cases (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL CHECK(length(trim(title)) > 0),
+    jurisdiction TEXT NOT NULL CHECK(length(trim(jurisdiction)) > 0),
+    status TEXT NOT NULL DEFAULT 'OPEN',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS incidents (
+    id TEXT PRIMARY KEY,
+    case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE RESTRICT,
+    occurred_at TEXT,
+    time_precision TEXT NOT NULL CHECK(time_precision IN ('EXACT','APPROXIMATE','UNKNOWN')),
+    timezone TEXT,
+    location TEXT,
+    description TEXT NOT NULL CHECK(length(trim(description)) > 0),
+    source_classification TEXT NOT NULL DEFAULT 'REPORTING_PARTY_ACCOUNT'
+      CHECK(source_classification IN ('DIRECT_OBSERVATION','WITNESS_STATEMENT',
+      'DOCUMENTARY_RECORD','HEARSAY','INFERENCE','ANALYST_INTERPRETATION',
+      'JUDICIAL_FINDING','REPORTING_PARTY_ACCOUNT','UNKNOWN')),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS evidence (
+    id TEXT PRIMARY KEY,
+    case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE RESTRICT,
+    incident_id TEXT REFERENCES incidents(id) ON DELETE RESTRICT,
+    original_filename TEXT NOT NULL,
+    stored_path TEXT NOT NULL,
+    file_type TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL CHECK(size_bytes >= 0),
+    sha256 TEXT NOT NULL CHECK(length(sha256) = 64),
+    received_at TEXT NOT NULL,
+    source_description TEXT NOT NULL,
+    acquisition_method TEXT NOT NULL,
+    custodian TEXT NOT NULL,
+    preservation_status TEXT NOT NULL DEFAULT 'PRESERVED_COPY_HASHED',
+    authentication_status TEXT NOT NULL DEFAULT 'NOT_ASSESSED',
+    corroboration_status TEXT NOT NULL DEFAULT 'NOT_ASSESSED',
+    limitations TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS custody_events (
+    id TEXT PRIMARY KEY,
+    evidence_id TEXT NOT NULL REFERENCES evidence(id) ON DELETE RESTRICT,
+    action TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    occurred_at TEXT NOT NULL,
+    details TEXT NOT NULL,
+    previous_hash TEXT NOT NULL,
+    event_hash TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS audit_events (
+    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id TEXT NOT NULL UNIQUE,
+    action TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    occurred_at TEXT NOT NULL,
+    subject_id TEXT NOT NULL,
+    details TEXT NOT NULL,
+    previous_hash TEXT NOT NULL,
+    event_hash TEXT NOT NULL UNIQUE
+);
+CREATE INDEX IF NOT EXISTS idx_incidents_case_time ON incidents(case_id, occurred_at);
+CREATE INDEX IF NOT EXISTS idx_evidence_case ON evidence(case_id);
+CREATE INDEX IF NOT EXISTS idx_custody_evidence ON custody_events(evidence_id);
+CREATE TRIGGER IF NOT EXISTS evidence_no_update
+BEFORE UPDATE ON evidence BEGIN SELECT RAISE(ABORT, 'evidence acquisition record is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS evidence_no_delete
+BEFORE DELETE ON evidence BEGIN SELECT RAISE(ABORT, 'evidence acquisition record is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS custody_no_update
+BEFORE UPDATE ON custody_events BEGIN SELECT RAISE(ABORT, 'custody events are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS custody_no_delete
+BEFORE DELETE ON custody_events BEGIN SELECT RAISE(ABORT, 'custody events are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_update
+BEFORE UPDATE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit events are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_delete
+BEFORE DELETE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit events are append-only'); END;
+"""
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def canonical_json(value: dict[str, Any]) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def digest_file(path: Path, chunk_size: int = 1024 * 1024) -> tuple[str, int]:
+    digest = hashlib.sha256()
+    total = 0
+    with path.open("rb") as stream:
+        while chunk := stream.read(chunk_size):
+            digest.update(chunk)
+            total += len(chunk)
+    return digest.hexdigest(), total
+
+
+class Store:
+    def __init__(self, root: Path):
+        self.root = root.expanduser().resolve()
+        self.db_path = self.root / "rights.db"
+        self.originals = self.root / "evidence" / "originals"
+
+    def initialize(self) -> None:
+        self.originals.mkdir(parents=True, exist_ok=True)
+        with self.connect() as db:
+            db.executescript(SCHEMA)
+        try:
+            os.chmod(self.root, 0o700)
+            os.chmod(self.originals, 0o700)
+        except OSError:
+            pass
+
+    def connect(self) -> sqlite3.Connection:
+        if not self.db_path.exists():
+            raise RuntimeError(f"database not initialized: run 'rightsctl --root {self.root} init'")
+        db = sqlite3.connect(self.db_path)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 5000")
+        return db
+
+    def _append_audit(self, db: sqlite3.Connection, action: str,
+                      actor: str, subject_id: str, details: str) -> None:
+        previous = db.execute(
+            "SELECT event_hash FROM audit_events ORDER BY sequence DESC LIMIT 1"
+        ).fetchone()
+        previous_hash = previous["event_hash"] if previous else "0" * 64
+        event = {
+            "action": action, "actor": actor, "occurred_at": utc_now(),
+            "subject_id": subject_id, "details": details,
+            "previous_hash": previous_hash,
+        }
+        event_hash = hashlib.sha256(canonical_json(event).encode("utf-8")).hexdigest()
+        db.execute(
+            """INSERT INTO audit_events
+               (event_id,action,actor,occurred_at,subject_id,details,previous_hash,event_hash)
+               VALUES (?,?,?,?,?,?,?,?)""",
+            (str(uuid.uuid4()), action, actor, event["occurred_at"], subject_id,
+             details, previous_hash, event_hash),
+        )
+
+    def create_case(self, title: str, jurisdiction: str, actor: str) -> str:
+        if not title.strip() or not jurisdiction.strip() or not actor.strip():
+            raise ValueError("title, jurisdiction, and actor are required")
+        case_id = str(uuid.uuid4())
+        with self.connect() as db:
+            db.execute(
+                "INSERT INTO cases(id,title,jurisdiction,created_at) VALUES(?,?,?,?)",
+                (case_id, title.strip(), jurisdiction.strip(), utc_now()),
+            )
+            self._append_audit(db, "CASE_CREATED", actor, case_id, "case record created")
+        return case_id
+
+    def list_cases(self) -> list[sqlite3.Row]:
+        with self.connect() as db:
+            return list(db.execute("SELECT * FROM cases ORDER BY created_at,id"))
+
+    def add_incident(self, case_id: str, description: str, actor: str,
+                     occurred_at: str | None = None, time_precision: str = "UNKNOWN",
+                     timezone_name: str | None = None, location: str | None = None,
+                     source_classification: str = "REPORTING_PARTY_ACCOUNT") -> str:
+        allowed = {"EXACT", "APPROXIMATE", "UNKNOWN"}
+        if time_precision not in allowed:
+            raise ValueError(f"time_precision must be one of {sorted(allowed)}")
+        if time_precision == "UNKNOWN" and occurred_at:
+            raise ValueError("UNKNOWN time precision must not include occurred_at")
+        if time_precision != "UNKNOWN" and not occurred_at:
+            raise ValueError("EXACT or APPROXIMATE precision requires occurred_at")
+        if occurred_at:
+            try:
+                datetime.fromisoformat(occurred_at.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise ValueError("occurred_at must be ISO-8601") from exc
+        incident_id = str(uuid.uuid4())
+        with self.connect() as db:
+            case = db.execute("SELECT id FROM cases WHERE id=?", (case_id,)).fetchone()
+            if case is None:
+                raise ValueError("case does not exist")
+            db.execute(
+                """INSERT INTO incidents
+                   (id,case_id,occurred_at,time_precision,timezone,location,description,
+                    source_classification,created_at) VALUES(?,?,?,?,?,?,?,?,?)""",
+                (incident_id, case_id, occurred_at, time_precision, timezone_name,
+                 location, description.strip(), source_classification, utc_now()),
+            )
+            self._append_audit(db, "INCIDENT_ADDED", actor, incident_id,
+                               f"case_id={case_id}; source={source_classification}")
+        return incident_id
+
+    def ingest_evidence(self, case_id: str, source_file: Path, source_description: str,
+                        acquisition_method: str, custodian: str, actor: str,
+                        incident_id: str | None = None, limitations: str = "") -> tuple[str, str]:
+        source_file = source_file.expanduser()
+        try:
+            source_stat = source_file.lstat()
+        except OSError as exc:
+            raise ValueError(f"cannot inspect source file: {exc}") from exc
+        if stat.S_ISLNK(source_stat.st_mode) or not stat.S_ISREG(source_stat.st_mode):
+            raise ValueError("evidence source must be a regular, non-symlink file")
+        if not all(x.strip() for x in (source_description, acquisition_method, custodian, actor)):
+            raise ValueError("source description, acquisition method, custodian, and actor are required")
+        evidence_id = str(uuid.uuid4())
+        temp_path = self.originals / f".{evidence_id}.partial"
+        digest = hashlib.sha256()
+        size = 0
+        try:
+            with source_file.open("rb") as src, temp_path.open("xb") as dst:
+                before = os.fstat(src.fileno())
+                while chunk := src.read(1024 * 1024):
+                    digest.update(chunk)
+                    size += len(chunk)
+                    if size > 2 * 1024 * 1024 * 1024:
+                        raise ValueError("evidence exceeds the 2 GiB ingestion limit")
+                    dst.write(chunk)
+                dst.flush()
+                os.fsync(dst.fileno())
+                after = os.fstat(src.fileno())
+            if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+                raise ValueError("source file changed during acquisition; retry with a stable source")
+            sha256 = digest.hexdigest()
+            destination = self.originals / sha256
+            if destination.exists():
+                existing_hash, existing_size = digest_file(destination)
+                if existing_hash != sha256 or existing_size != size:
+                    raise RuntimeError("existing content-addressed evidence file failed verification")
+                temp_path.unlink()
+            else:
+                os.chmod(temp_path, 0o400)
+                os.replace(temp_path, destination)
+                try:
+                    os.chmod(destination, 0o400)
+                except OSError:
+                    pass
+            stored_path = str(destination.relative_to(self.root))
+            with self.connect() as db:
+                if db.execute("SELECT 1 FROM cases WHERE id=?", (case_id,)).fetchone() is None:
+                    raise ValueError("case does not exist")
+                if incident_id and db.execute(
+                    "SELECT 1 FROM incidents WHERE id=? AND case_id=?", (incident_id, case_id)
+                ).fetchone() is None:
+                    raise ValueError("incident does not exist in the selected case")
+                db.execute(
+                    """INSERT INTO evidence
+                       (id,case_id,incident_id,original_filename,stored_path,file_type,size_bytes,
+                        sha256,received_at,source_description,acquisition_method,custodian,
+                        limitations,created_at)
+                       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (evidence_id, case_id, incident_id, source_file.name,
+                     stored_path, source_file.suffix.lower().lstrip(".") or "unknown",
+                     size, sha256, utc_now(), source_description.strip(),
+                     acquisition_method.strip(), custodian.strip(), limitations, utc_now()),
+                )
+                self._append_custody(db, evidence_id, "ACQUIRED", actor,
+                                     f"sha256={sha256}; bytes={size}; method={acquisition_method}")
+                self._append_audit(db, "EVIDENCE_INGESTED", actor, evidence_id,
+                                   f"sha256={sha256}; bytes={size}")
+            return evidence_id, sha256
+        except Exception:
+            if temp_path.exists():
+                temp_path.unlink()
+            raise
+
+    def _append_custody(self, db: sqlite3.Connection, evidence_id: str,
+                        action: str, actor: str, details: str) -> None:
+        previous = db.execute(
+            "SELECT event_hash FROM custody_events WHERE evidence_id=? ORDER BY rowid DESC LIMIT 1",
+            (evidence_id,),
+        ).fetchone()
+        previous_hash = previous["event_hash"] if previous else "0" * 64
+        occurred_at = utc_now()
+        event = {"evidence_id": evidence_id, "action": action, "actor": actor,
+                 "occurred_at": occurred_at, "details": details, "previous_hash": previous_hash}
+        event_hash = hashlib.sha256(canonical_json(event).encode("utf-8")).hexdigest()
+        db.execute(
+            """INSERT INTO custody_events
+               (id,evidence_id,action,actor,occurred_at,details,previous_hash,event_hash)
+               VALUES(?,?,?,?,?,?,?,?)""",
+            (str(uuid.uuid4()), evidence_id, action, actor, occurred_at,
+             details, previous_hash, event_hash),
+        )
+
+    def verify_evidence(self, evidence_id: str) -> tuple[bool, str]:
+        with self.connect() as db:
+            row = db.execute("SELECT * FROM evidence WHERE id=?", (evidence_id,)).fetchone()
+        if row is None:
+            raise ValueError("evidence item not found")
+        path = self.root / row["stored_path"]
+        actual_hash, actual_size = digest_file(path)
+        ok = actual_hash == row["sha256"] and actual_size == row["size_bytes"]
+        return ok, actual_hash
+
+    def timeline(self, case_id: str) -> list[sqlite3.Row]:
+        with self.connect() as db:
+            if db.execute("SELECT 1 FROM cases WHERE id=?", (case_id,)).fetchone() is None:
+                raise ValueError("case does not exist")
+            return list(db.execute(
+                """SELECT i.*, GROUP_CONCAT(e.id) AS evidence_ids
+                   FROM incidents i LEFT JOIN evidence e ON e.incident_id=i.id
+                   WHERE i.case_id=?
+                   GROUP BY i.id
+                   ORDER BY CASE WHEN i.occurred_at IS NULL THEN 1 ELSE 0 END,
+                            i.occurred_at, i.created_at""", (case_id,)
+            ))
+
+    def export_case(self, case_id: str) -> dict[str, Any]:
+        with self.connect() as db:
+            case = db.execute("SELECT * FROM cases WHERE id=?", (case_id,)).fetchone()
+            if case is None:
+                raise ValueError("case does not exist")
+            incidents = [dict(x) for x in db.execute(
+                "SELECT * FROM incidents WHERE case_id=? ORDER BY created_at", (case_id,))]
+            evidence = [dict(x) for x in db.execute(
+                "SELECT * FROM evidence WHERE case_id=? ORDER BY created_at", (case_id,))]
+            custody = [dict(x) for x in db.execute(
+                """SELECT c.* FROM custody_events c JOIN evidence e ON e.id=c.evidence_id
+                   WHERE e.case_id=? ORDER BY c.rowid""", (case_id,))]
+        return {"case": dict(case), "incidents": incidents,
+                "evidence": evidence, "custody_events": custody,
+                "disclaimer": "Records are not findings of fact or legal conclusions."}
+
+    def verify_audit_chains(self) -> tuple[bool, list[str]]:
+        errors: list[str] = []
+        with self.connect() as db:
+            for evidence in db.execute("SELECT id FROM evidence ORDER BY id"):
+                previous = "0" * 64
+                rows = db.execute(
+                    "SELECT * FROM custody_events WHERE evidence_id=? ORDER BY rowid",
+                    (evidence["id"],)
+                )
+                for row in rows:
+                    payload = {"evidence_id": row["evidence_id"], "action": row["action"],
+                               "actor": row["actor"], "occurred_at": row["occurred_at"],
+                               "details": row["details"], "previous_hash": row["previous_hash"]}
+                    expected = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+                    if row["previous_hash"] != previous or row["event_hash"] != expected:
+                        errors.append(f"custody chain invalid for evidence {evidence['id']} at event {row['id']}")
+                    previous = row["event_hash"]
+            previous = "0" * 64
+            for row in db.execute("SELECT * FROM audit_events ORDER BY sequence"):
+                payload = {"action": row["action"], "actor": row["actor"],
+                           "occurred_at": row["occurred_at"], "subject_id": row["subject_id"],
+                           "details": row["details"], "previous_hash": row["previous_hash"]}
+                expected = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+                if row["previous_hash"] != previous or row["event_hash"] != expected:
+                    errors.append(f"audit chain invalid at sequence {row['sequence']}")
+                previous = row["event_hash"]
+        return not errors, errors
