@@ -58,7 +58,7 @@ ctest --test-dir build --output-on-failure -R snow
 ./build/samples/engine_snow_scene
 ```
 
-The focused test executable covers water conservation, LOD continuity, melt-time scaling with depth under constant heat flux, the equal-IOR Fresnel limit, 10,000 static-camera frames with a temperature sweep and NaN checks, no-bake metadata rejection, hero-area bounds, and invalid input rejection.
+The focused test executable covers water conservation, LOD continuity, melt-time scaling with depth under constant above-freezing air temperature, the equal-IOR Fresnel limit, 10,000 static-camera frames with a temperature sweep and NaN checks, no-bake metadata rejection, hero-area bounds, and invalid input rejection.
 
 ## Engine wiring
 
