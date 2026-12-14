@@ -87,6 +87,40 @@ CREATE TRIGGER IF NOT EXISTS issue_evidence_no_update
 BEFORE UPDATE ON issue_evidence BEGIN SELECT RAISE(ABORT, 'issue evidence links are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS issue_evidence_no_delete
 BEFORE DELETE ON issue_evidence BEGIN SELECT RAISE(ABORT, 'issue evidence links are append-only'); END;
+CREATE TABLE IF NOT EXISTS public_records_requests (
+    id TEXT PRIMARY KEY,
+    case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE RESTRICT,
+    agency TEXT NOT NULL,
+    request_date TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    legal_basis TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    response_deadline TEXT,
+    status TEXT NOT NULL DEFAULT 'SUBMITTED',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS public_records_events (
+    id TEXT PRIMARY KEY,
+    request_id TEXT NOT NULL REFERENCES public_records_requests(id) ON DELETE RESTRICT,
+    event_type TEXT NOT NULL,
+    event_date TEXT NOT NULL,
+    details TEXT NOT NULL DEFAULT '',
+    redactions TEXT NOT NULL DEFAULT '',
+    exemptions TEXT NOT NULL DEFAULT '',
+    appeal_status TEXT NOT NULL DEFAULT 'NOT_APPLICABLE',
+    received_evidence_id TEXT REFERENCES evidence(id) ON DELETE RESTRICT,
+    actor TEXT NOT NULL,
+    previous_hash TEXT NOT NULL,
+    event_hash TEXT NOT NULL UNIQUE
+);
+CREATE TRIGGER IF NOT EXISTS records_requests_no_update
+BEFORE UPDATE ON public_records_requests BEGIN SELECT RAISE(ABORT, 'records request records are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS records_requests_no_delete
+BEFORE DELETE ON public_records_requests BEGIN SELECT RAISE(ABORT, 'records request records are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS records_events_no_update
+BEFORE UPDATE ON public_records_events BEGIN SELECT RAISE(ABORT, 'records request events are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS records_events_no_delete
+BEFORE DELETE ON public_records_events BEGIN SELECT RAISE(ABORT, 'records request events are append-only'); END;
 CREATE TABLE IF NOT EXISTS custody_events (
     id TEXT PRIMARY KEY,
     evidence_id TEXT NOT NULL REFERENCES evidence(id) ON DELETE RESTRICT,
