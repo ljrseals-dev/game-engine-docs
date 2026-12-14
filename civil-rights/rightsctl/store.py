@@ -204,9 +204,11 @@ class Store:
             raise ValueError("EXACT or APPROXIMATE precision requires occurred_at")
         if occurred_at:
             try:
-                datetime.fromisoformat(occurred_at.replace("Z", "+00:00"))
+                parsed_time = datetime.fromisoformat(occurred_at.replace("Z", "+00:00"))
             except ValueError as exc:
                 raise ValueError("occurred_at must be ISO-8601") from exc
+            if time_precision == "EXACT" and parsed_time.utcoffset() is None and not timezone_name:
+                raise ValueError("EXACT timestamps require a UTC offset or explicit timezone")
         incident_id = str(uuid.uuid4())
         with self.connect() as db:
             case = db.execute("SELECT id FROM cases WHERE id=?", (case_id,)).fetchone()
