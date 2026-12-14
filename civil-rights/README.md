@@ -38,6 +38,8 @@ rightsctl --root ./private-workspace incident add --case-id CASE_UUID --descript
 rightsctl --root ./private-workspace evidence ingest --case-id CASE_UUID --file ./source.pdf --source "Received from reporting party" --method "Direct user-provided copy" --custodian "Local operator"
 rightsctl --root ./private-workspace evidence verify --evidence-id EVIDENCE_UUID
 rightsctl --root ./private-workspace evidence custody add --evidence-id EVIDENCE_UUID --action ACCESSED --details "Reviewed by authorized operator"
+rightsctl --root ./private-workspace issue add --case-id CASE_UUID --right "Fourth Amendment" --legal-test "Identify seizure and controlling reasonableness test" --classification INSUFFICIENT_INFORMATION --missing-information "Missing body-camera source"
+rightsctl --root ./private-workspace issue list --case-id CASE_UUID
 rightsctl --root ./private-workspace timeline show --case-id CASE_UUID
 rightsctl --root ./private-workspace report export-json --case-id CASE_UUID --output ./case-export.json
 rightsctl --root ./private-workspace audit verify
@@ -57,9 +59,9 @@ Set `RIGHTSCTL_ACTOR` or pass `--actor` to identify the operator recorded in the
 
 ## Current scope
 
-Implemented in this first vertical slice: local workspace initialization, case creation/listing, incident recording with exact/approximate/unknown time precision, evidence copy and SHA-256, custody/audit hash chains, evidence verification, basic chronological ledger, JSON case export, and unit tests.
+Implemented in this first vertical slice: local workspace initialization, case creation/listing, incident recording with exact/approximate/unknown time precision, evidence copy and SHA-256, custody/access events and hash chains, evidence verification, basic chronological ledger, evidence-linked rights-issue worksheets with supporting and contradictory sources, required source references for user-entered court-status classifications, JSON case export, and unit tests.
 
-Not implemented: encryption at rest, multi-user RBAC, secure remote access, witness confidentiality controls, legal hold/retention, secure deletion, FOIA tracking, case-law database, attorney-reviewed legal analysis, PDF/HTML/CSV exports, AI features, external timestamping, signed custody attestations, or production deployment hardening.
+Not implemented: encryption at rest, multi-user RBAC, secure remote access, witness confidentiality controls, legal hold/retention, secure deletion, FOIA tracking, automated case-law subsequent-treatment verification, attorney-reviewed legal analysis, PDF/HTML/CSV exports, AI features, external timestamping, signed custody attestations, or production deployment hardening. The legal statute and case-law JSON files are source/citation registers, not a completed legal research engine.
 
 ## Tests
 
