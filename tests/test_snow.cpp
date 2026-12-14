@@ -51,6 +51,15 @@ static double measured_melt_time_for_depth(double depth_m) {
     return high;
 }
 
+static void test_subzero_air_does_not_melt() {
+    const MeltResult result = solve_melt(
+        10.0, -10.0, -2.0, 15.0, 1.0, 3600.0);
+    assert(result.melted_mass_kg == 0.0);
+    assert(result.remaining_mass_kg == 10.0);
+    assert(result.resulting_temperature_c < 0.0);
+    assert(result.resulting_temperature_c > -10.0);
+}
+
 static void test_melt_scaling() {
     const double t1 = measured_melt_time_for_depth(0.1);
     const double t2 = measured_melt_time_for_depth(0.2);
@@ -128,6 +137,7 @@ int main() {
     test_conservation();
     test_lod_continuity();
     test_melt_scaling();
+    test_subzero_air_does_not_melt();
     test_fresnel_limit();
     test_debug_static();
     test_no_bake();
