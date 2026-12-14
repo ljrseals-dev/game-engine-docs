@@ -1,57 +1,54 @@
 # Source Code Audit — Civil Rights Platform Baseline
 
 **Audited ref:** `main@93482b5dbacb815226688f6ad1461974cc40ca5c`  
-**Status:** PARTIAL SOURCE REVIEW — full file-by-file audit NOT COMPLETE.
+**Tracked source inventory:** all 59 text files retrieved; one binary ZIP pending extraction review.  
+**Status:** STATIC REVIEW COMPLETE FOR TEXT FILES; BUILD/RUNTIME AND ARCHIVE REVIEW PENDING.
 
-## Files inspected directly
+## Method
 
-- `engine-core/CMakeLists.txt`
-- `engine-core/include/engine/core/allocator.hpp`
-- `engine-core/include/engine/core/job_system.hpp`
-- `engine-ecs/include/engine/ecs/registry.hpp`
-- `engine-rhi/include/engine/rhi/rhi.hpp` (directory listing only; header contents not yet reviewed in this phase)
-- `engine-renderer/include/engine/renderer/renderer.hpp` (directory listing only)
-- `engine-physics/include/engine/physics/physics.hpp` (directory listing only)
-- `engine-assets/include/engine/assets/assets.hpp`
-- `engine-assets/src/assets.cpp`
-- `engine-editor/include/engine/editor/editor.hpp`
-- `engine-editor/src/editor.cpp`
-- `engine-sprites/include/engine/sprites/sprite.hpp`
-- `tests/CMakeLists.txt`
-- `samples/scene_integration.cpp` was listed but not yet read in this phase.
+The recursive Git tree was enumerated (60 tracked files). All 59 UTF-8 text files were fetched at the baseline ref. Each was scanned for TODO, FIXME, stub, placeholder, mock, URL/network, shell/process-launch, and selected dependency markers. Build, module, test, and sample files were read; selected implementation bodies were reviewed directly. This is not a formal static-analysis-tool run and does not establish the absence of all vulnerabilities.
 
-Additional files were reviewed for project-level contracts and documentation; see the repository inventory and documentation audit.
+## Static scan result
 
-## Observations requiring follow-up
+- No unfinished-code markers were found in implementation, test, build, or sample source.
+- Matches for TODO/stub/placeholder wording occur only in the repository's hardening contract and documentation describing prohibited or historically fixed placeholders.
+- No HTTP(S) URL, socket/curl/wget use, or direct shell/process-launch call was found in the text-source scan.
+- No `FetchContent` or `find_package` declaration was found in the reviewed CMake files.
+- The binary archive `engines_addon/engine-cinema-module-only.zip` is excluded from this scan pending CI extraction and content inspection.
 
-### Core allocator
+## Reviewed implementation observations
 
-`LinearAllocator` validates power-of-two alignment and computes aligned offsets from the backing address. `PoolAllocator` uses fixed slots and an allocation bitmap. `RingAllocator` wraps to the start when a contiguous allocation will not fit; it does not track outstanding allocations or prevent overwriting live regions, consistent with a simple streaming-buffer contract. Caller lifetime discipline is therefore important.
+### Core allocator and job system
 
-### Job system
+The linear allocator aligns allocations using the backing address and rejects invalid/non-power-of-two alignment. The pool allocator tracks allocated slots and protects against duplicate release. The worker job system owns shared task state, coordinates pending work atomically, and captures callback exceptions for propagation. Detailed concurrency stress and sanitizer behavior still require current-head CI.
 
-`JobSystem` uses worker threads, a mutex/condition-variable queue, shared task state for `parallel_for`, and exception propagation from the parallel callback. The main-thread queue API has separate synchronization. Exception behavior and shutdown/submit races need full test review; no defect conclusion is made from this limited inspection.
+### Fixed-step clock
+
+`Clock` accepts arbitrary `fixed_dt` and `max_frame_time` values without constructor validation. A zero or non-finite `fixed_dt` can make `should_simulate`/ `alpha` behavior invalid; a negative or non-finite frame clamp can also produce nonsensical accumulator behavior. No dedicated clock test is registered. This is a concrete hardening candidate, not yet patched.
 
 ### ECS registry
 
-`Registry` stores generational entity IDs and type-erased component pools. `ComponentPool::emplace` updates sparse/dense bookkeeping around vector operations; allocation-failure exception safety deserves targeted review because a failed vector growth could leave bookkeeping inconsistent. `Registry::emplace` relies on an assertion for invalid entity handles, so release-mode API misuse behavior requires review. These are audit questions, not confirmed defects.
+`ComponentPool::emplace` updates sparse/dense bookkeeping before all vector operations complete; an allocation or component-construction exception can leave the pool inconsistent. This deserves exception-safety correction and regression tests. `Registry::emplace` and `get` rely on assertions for invalid handles/missing components; release builds therefore need a documented precondition or checked error-returning API. These are confirmed design limitations, not evidence of an exploit in ordinary tested use.
 
-### Asset serializer
+### Mesh asset serialization
 
-`AssetCompiler` validates finite vertex values and index ranges, uses a versioned little-endian format, and checks payload integrity before replacing the caller's mesh with a parsed candidate. The checksum is a non-cryptographic FNV-style integrity check, not an authenticity or provenance guarantee. File-size/resource-exhaustion limits, write atomicity, and filesystem race behavior require further review. This asset format is not an evidence preservation system and must not be reused as a substitute for SHA-256 evidence hashing.
+The parser checks magic, version, exact payload size, checksum, indices, and finite vertex fields before replacing the destination mesh with a validated candidate. The checksum is FNV-style and non-cryptographic; it is appropriate only as accidental-corruption detection, not evidence integrity or authenticity. `read_mesh` allocates a vector equal to the file size without a configured upper bound, which creates a resource-exhaustion risk for untrusted large files. `write_mesh` writes directly to the destination with truncation rather than an atomic temporary-file replacement. This is an engine asset concern and does not serve as the civil-rights evidence store.
 
-### Editor model
+### RHI, renderer, physics, editor, sprites
 
-The inspected editor layer stores panel state, selection handles, and profiler aggregates. It is not an application UI or access-control layer.
+The RHI reports only the Null backend as available; no native GPU implementation was observed. Renderer pass compilation uses explicit dependencies/resource ordering and rejects cycles. Physics exposes AABB tests, BVH broad-phase query/raycast, and basic integration rather than a full solver. The editor is a state/profiler model, not a GUI. The sprite module implements CPU RGBA/Indexed4 textures, palette/animation and compositing; it is not a GPU renderer.
 
-### Sprite API
+## Test source review
 
-The inspected public header exposes CPU texture formats, palette cycles, animation, atlas, surface, and renderer APIs. This is unrelated to evidence or legal case management.
+Five standalone test executables cover math, allocator, ECS, modules, and sprites. The sample integration executable is also registered as a CTest when tests are enabled. The source tests use assertions, and CMake explicitly undefines NDEBUG for test targets in Release. The test set does not include dedicated Clock tests or adversarial large-file asset parser limits.
 
-## Placeholder and unfinished-code search
+## Existing project code versus civil-rights project
 
-GitHub code-search queries for `TODO`, `FIXME`, and `stub placeholder mock` returned no results. This does **not** prove that no such markers exist: code-search index coverage was not confirmed and not every tracked source file was fetched. A full checkout grep remains required.
+No civil-rights application code existed at the baseline. The new Python application is isolated under `civil-rights/` and uses Python's standard library, SQLite, and hashlib. It does not link to or alter the C++ engine modules.
 
-## Status
+## Remaining verification
 
-No existing engine source was changed. No static analyzer, sanitizer, compiler, or runtime test was run as part of this source review. File-by-file findings and any defect classification remain UNVERIFIED until complete source and test review.
+- Current branch Debug, ASan/UBSan, Release: CI pending.
+- Civil-rights Python 3.11–3.13 tests: CI pending latest branch head.
+- Archived cinema add-on extraction and source/dependency/license review: CI pending.
+- No manual test, build, or security test is claimed unless recorded by a completed workflow run.
