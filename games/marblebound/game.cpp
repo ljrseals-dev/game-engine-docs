@@ -106,11 +106,11 @@ void Game::build_realm() {
         enemies_.push_back(enemy);
     }
 
-    if ((completed_mask_ & bit(realm_)) == 0) {
+    if ((defeated_mask_ & bit(realm_)) == 0) {
         Enemy boss;
         boss.x = def.boss_position.x;
         boss.y = def.boss_position.y;
-        boss.health = 4;
+        boss.health = 3;
         boss.damage = 2;
         boss.boss = true;
         boss.entity = registry_.create();
@@ -157,9 +157,8 @@ void Game::collect_relic() {
             realm_relics_found = false;
         }
     }
-    const bool boss_alive = std::any_of(enemies_.begin(), enemies_.end(),
-        [](const Enemy& enemy) { return enemy.boss; });
-    if (realm_relics_found && !boss_alive) {
+    const bool boss_defeated = (defeated_mask_ & bit(realm_)) != 0;
+    if (realm_relics_found && boss_defeated) {
         completed_mask_ = static_cast<std::uint8_t>(completed_mask_ | bit(realm_));
         if (realm_ + 1 < kRealmCount) {
             unlocked_mask_ = static_cast<std::uint8_t>(unlocked_mask_ | bit(realm_ + 1));
@@ -248,6 +247,7 @@ bool Game::attack() {
     }
     if (target->health <= 0) {
         const bool boss = target->boss;
+        if (boss) defeated_mask_ = static_cast<std::uint8_t>(defeated_mask_ | bit(realm_));
         if (registry_.valid(target->entity)) registry_.destroy(target->entity);
         enemies_.erase(target);
         message_ = boss ? "The realm guardian has fallen." : "Enemy defeated.";
@@ -296,13 +296,18 @@ bool Game::realm_unlocked(int index) const noexcept {
 
 bool Game::validate_state(int realm, int health, std::uint8_t relic_mask,
                           std::uint8_t unlocked_mask, std::uint8_t completed_mask,
-                          Position player, bool won, bool lost) const noexcept {
+                          std::uint8_t defeated_mask, Position player, bool won, bool lost) const noexcept {
     constexpr std::uint8_t all = 0xFFU;
     if (realm < 0 || realm >= kRealmCount || health < 0 || health > kMaxHealth) return false;
     if ((unlocked_mask & 1U) == 0 || (unlocked_mask & bit(realm)) == 0) return false;
-    if ((completed_mask & static_cast<std::uint8_t>(~unlocked_mask)) != 0) return false;
+    if ((completed_mask & static_cast<std::uint8_t>(~unlocked_mask)) != 0 ||
+        (defeated_mask & static_cast<std::uint8_t>(~unlocked_mask)) != 0) return false;
     for (int i = 1; i < kRealmCount; ++i) {
         if ((unlocked_mask & bit(i)) != 0 && (completed_mask & bit(i - 1)) == 0) return false;
+    }
+    if ((completed_mask & static_cast<std::uint8_t>(~defeated_mask)) != 0) return false;
+    for (int i = 0; i < realm; ++i) {
+        if ((defeated_mask & bit(i)) != 0 && (completed_mask & bit(i)) == 0) return false;
     }
     if (player.x <= 0 || player.x >= kMapWidth - 1 ||
         player.y <= 0 || player.y >= kMapHeight - 1) return false;
@@ -332,10 +337,11 @@ bool Game::save(const std::filesystem::path& path) const {
     {
         std::ofstream out(temp, std::ios::trunc);
         if (!out) return false;
-        out << "MBND2 " << realm_ << ' ' << health_ << ' '
+        out << "MBND3 " << realm_ << ' ' << health_ << ' '
             << static_cast<unsigned>(relic_mask) << ' '
             << static_cast<unsigned>(unlocked_mask_) << ' '
             << static_cast<unsigned>(completed_mask_) << ' '
+            << static_cast<unsigned>(defeated_mask_) << ' '
             << player_.x << ' ' << player_.y << ' ' << won_ << ' ' << lost_ << '\n';
         out.flush();
         if (!out) return false;
@@ -354,23 +360,25 @@ bool Game::load(const std::filesystem::path& path) {
     std::ifstream in(path);
     if (!in) return false;
     std::string magic;
-    int realm = 0, health = 0, relic = 0, unlocked = 0, completed = 0;
+    int realm = 0, health = 0, relic = 0, unlocked = 0, completed = 0, defeated = 0;
     int x = 0, y = 0, won = 0, lost = 0;
     std::string extra;
-    if (!(in >> magic >> realm >> health >> relic >> unlocked >> completed >>
-          x >> y >> won >> lost) || (in >> extra) || magic != "MBND2" ||
+    if (!(in >> magic >> realm >> health >> relic >> unlocked >> completed >> defeated >>
+          x >> y >> won >> lost) || (in >> extra) || magic != "MBND3" ||
         relic < 0 || relic > 255 || unlocked < 0 || unlocked > 255 ||
-        completed < 0 || completed > 255 || (won != 0 && won != 1) ||
+        completed < 0 || completed > 255 || defeated < 0 || defeated > 255 ||
+        (won != 0 && won != 1) ||
         (lost != 0 && lost != 1)) return false;
     const Position position{x, y};
     if (!validate_state(realm, health, static_cast<std::uint8_t>(relic),
                         static_cast<std::uint8_t>(unlocked),
-                        static_cast<std::uint8_t>(completed), position,
+                        static_cast<std::uint8_t>(completed), static_cast<std::uint8_t>(defeated), position,
                         won != 0, lost != 0)) return false;
     realm_ = realm;
     health_ = health;
     unlocked_mask_ = static_cast<std::uint8_t>(unlocked);
     completed_mask_ = static_cast<std::uint8_t>(completed);
+    defeated_mask_ = static_cast<std::uint8_t>(defeated);
     player_ = position;
     won_ = won != 0;
     lost_ = lost != 0;
