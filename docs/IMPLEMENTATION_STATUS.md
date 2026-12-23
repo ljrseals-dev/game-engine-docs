@@ -58,3 +58,23 @@ This is a **headless engine foundation**, not a completed desktop-rendering game
 - General physics is not a production rigid-body or collision solver.
 
 Do not describe the entire engine as production-ready or claim unimplemented graphics, editor, asset-interchange, or physics capabilities are complete.
+
+## Native MARBLEBOUND game branch
+
+Branch: `feat/marblebound-native-cpp-game`
+
+Written implementation:
+- `games/marblebound/game.hpp` and `game.cpp`: seven realms, eight relics, actor entities/components, tile movement, enemy pursuit, melee combat, boss progression, realm gates, local save/load with state validation, ASCII terminal play, and CPU sprite rendering to PPM.
+- `samples/marblebound.cpp`: interactive native C++ executable; no HTML, JavaScript, browser, network, or external game framework.
+- `tests/test_marblebound.cpp`: movement boundaries, save/load round-trip, malformed-save rejection, and PPM output checks.
+- CMake wiring registers `marblebound_game`, `marblebound`, and `engine_test_marblebound`.
+
+Verification on this branch:
+- Source files and CMake wiring: written.
+- Configure/build: **NOT RUN** yet.
+- `engine_test_marblebound`: **NOT RUN** locally.
+- Existing engine test suite: **NOT RUN** on this branch.
+- CI: pending after pull-request creation.
+- Native window/GPU presentation: **NOT IMPLEMENTED**; the current engine has only the Null RHI. The playable interface is terminal-based and pixel export uses the CPU sprite renderer.
+
+Do not describe the native sample as a desktop graphical game until a native window/presentation backend exists and is verified.
