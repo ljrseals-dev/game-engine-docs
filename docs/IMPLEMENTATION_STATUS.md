@@ -76,7 +76,7 @@ Verification evidence:
 - GCC Release: configure PASS, build PASS, CTest **10/10 PASS**.
 - `engine_test_marblebound`: PASS in all three configurations; log marker `MARBLEBOUND_NATIVE_TEST_PASS`.
 - README validation: PASS on the same code commit.
-- The latest branch commit after this verification changes only the README executable path from the generic sample folder to the correct `build/debug/samples` preset output path; its CI is running separately.
+- Commits after the verified implementation commit change only the README executable path and verification/architecture documentation; game source and CMake wiring are unchanged.
 - Interactive human campaign playthrough: **NOT RUN**.
 - Native window/GPU presentation: **NOT IMPLEMENTED**; the current engine has only the Null RHI. The playable interface is terminal-based and pixel export uses the CPU sprite renderer.
 
