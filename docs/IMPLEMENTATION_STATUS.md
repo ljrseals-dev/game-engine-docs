@@ -69,12 +69,15 @@ Written implementation:
 - `tests/test_marblebound.cpp`: movement boundaries, save/load round-trip, malformed-save rejection, and PPM output checks.
 - CMake wiring registers `marblebound_game`, `marblebound`, and `engine_test_marblebound`.
 
-Verification on this branch:
-- Source files and CMake wiring: written.
-- Configure/build: **NOT RUN** yet.
-- `engine_test_marblebound`: **NOT RUN** locally.
-- Existing engine test suite: **NOT RUN** on this branch.
-- CI: pending after pull-request creation.
+Verification evidence:
+- GitHub Actions Engine build run **51245454095**, commit `107ba479656e726c10d7fc08217affab36c1da4a`.
+- GCC Debug: configure PASS, build PASS, CTest **10/10 PASS**.
+- GCC Debug + ASan/UBSan: configure PASS, build PASS, CTest **10/10 PASS**.
+- GCC Release: configure PASS, build PASS, CTest **10/10 PASS**.
+- `engine_test_marblebound`: PASS in all three configurations; log marker `MARBLEBOUND_NATIVE_TEST_PASS`.
+- README validation: PASS on the same code commit.
+- The latest branch commit after this verification changes only the README executable path from the generic sample folder to the correct `build/debug/samples` preset output path; its CI is running separately.
+- Interactive human campaign playthrough: **NOT RUN**.
 - Native window/GPU presentation: **NOT IMPLEMENTED**; the current engine has only the Null RHI. The playable interface is terminal-based and pixel export uses the CPU sprite renderer.
 
 Do not describe the native sample as a desktop graphical game until a native window/presentation backend exists and is verified.
