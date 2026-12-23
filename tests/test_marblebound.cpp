@@ -20,10 +20,12 @@ int main() {
     assert(game.realm_unlocked(0));
     assert(!game.realm_unlocked(1));
     const auto start = game.player_position();
+    assert(game.move(-1, 0));
+    assert(game.player_position().x == start.x - 1);
     assert(!game.move(-1, 0));
-    assert(game.player_position() == start);
+    assert(game.player_position().x == start.x - 1);
     assert(game.move(1, 0));
-    assert(game.player_position().x == start.x + 1);
+    assert(game.player_position() == start);
 
     assert(game.save(save_path));
     Game restored;
