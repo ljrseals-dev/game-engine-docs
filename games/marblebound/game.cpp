@@ -146,6 +146,7 @@ void Game::collect_relic() {
         if ((mask_for_realm(realm_) & bit(id)) != 0 && !relics_[static_cast<std::size_t>(id)] &&
             player_.x == relic.x && player_.y == relic.y) {
             relics_[static_cast<std::size_t>(id)] = true;
+            map_[static_cast<std::size_t>(relic.y * kMapWidth + relic.x)] = '.';
             message_ = "Relic recovered. The World Heart grows stronger.";
         }
     }
