@@ -297,10 +297,7 @@ bool Game::validate_state(int realm, int health, std::uint8_t relic_mask,
                           std::uint8_t unlocked_mask, std::uint8_t completed_mask,
                           Position player, bool won, bool lost) const noexcept {
     constexpr std::uint8_t all = 0xFFU;
-    if (realm < 0 || realm >= kRealmCount || health < 0 || health > kMaxHealth ||
-        (relic_mask & static_cast<std::uint8_t>(~all)) != 0 ||
-        (unlocked_mask & static_cast<std::uint8_t>(~all)) != 0 ||
-        (completed_mask & static_cast<std::uint8_t>(~all)) != 0) return false;
+    if (realm < 0 || realm >= kRealmCount || health < 0 || health > kMaxHealth) return false;
     if ((unlocked_mask & 1U) == 0 || (unlocked_mask & bit(realm)) == 0) return false;
     if ((completed_mask & static_cast<std::uint8_t>(~unlocked_mask)) != 0) return false;
     for (int i = 1; i < kRealmCount; ++i) {
