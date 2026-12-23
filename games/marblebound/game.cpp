@@ -306,6 +306,13 @@ bool Game::validate_state(int realm, int health, std::uint8_t relic_mask,
         if ((unlocked_mask & bit(i)) != 0 && (completed_mask & bit(i - 1)) == 0) return false;
     }
     if ((completed_mask & static_cast<std::uint8_t>(~defeated_mask)) != 0) return false;
+    for (int i = 0; i < kRealmCount; ++i) {
+        if ((completed_mask & bit(i)) != 0) {
+            const std::uint8_t required_relics = i == 0 ?
+                static_cast<std::uint8_t>(bit(0) | bit(1)) : bit(i + 1);
+            if ((relic_mask & required_relics) != required_relics) return false;
+        }
+    }
     for (int i = 0; i < realm; ++i) {
         if ((defeated_mask & bit(i)) != 0 && (completed_mask & bit(i)) == 0) return false;
     }
