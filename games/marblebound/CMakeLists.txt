@@ -1,0 +1,5 @@
+add_library(marblebound_game STATIC game.cpp)
+target_include_directories(marblebound_game PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(marblebound_game PUBLIC engine-core engine-ecs engine-physics engine-sprites engine_options)
+engine_set_strict_warnings(marblebound_game)
+engine_enable_sanitizers(marblebound_game)
