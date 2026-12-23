@@ -173,7 +173,7 @@ void Game::collect_relic() {
 
 void Game::update_enemies() {
     for (auto& enemy : enemies_) {
-        if (enemy.boss || enemy.health <= 0) continue;
+        if (enemy.health <= 0) continue;
         const Position current{enemy.x, enemy.y};
         if (adjacent(current, player_)) {
             health_ = std::max(0, health_ - enemy.damage);
@@ -181,10 +181,11 @@ void Game::update_enemies() {
                 lost_ = true;
                 message_ = "You have fallen. Start a new journey to try again.";
             } else {
-                message_ = "An enemy struck you.";
+                message_ = enemy.boss ? "The guardian struck you!" : "An enemy struck you.";
             }
             continue;
         }
+        if (enemy.boss) continue;
         const int dx = player_.x == enemy.x ? 0 : (player_.x > enemy.x ? 1 : -1);
         const int dy = player_.y == enemy.y ? 0 : (player_.y > enemy.y ? 1 : -1);
         Position candidate{enemy.x + dx, enemy.y};
@@ -305,6 +306,9 @@ bool Game::validate_state(int realm, int health, std::uint8_t relic_mask,
     }
     if (player.x <= 0 || player.x >= kMapWidth - 1 ||
         player.y <= 0 || player.y >= kMapHeight - 1) return false;
+    for (const auto wall : definitions()[static_cast<std::size_t>(realm)].walls) {
+        if (player == wall) return false;
+    }
     if (won && (realm != kRealmCount - 1 || relic_mask != all ||
                 (completed_mask & bit(realm)) == 0 || lost)) return false;
     if (lost && health != 0) return false;
