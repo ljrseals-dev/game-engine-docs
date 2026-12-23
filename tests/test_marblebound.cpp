@@ -36,7 +36,7 @@ int main() {
 
     {
         std::ofstream corrupt(bad_path, std::ios::trunc);
-        corrupt << "MBND2 99 5 0 1 0 2 7 0 0\n";
+        corrupt << "MBND3 99 5 0 1 0 0 2 7 0 0\n";
     }
     const auto restored_position = restored.player_position();
     assert(!restored.load(bad_path));
