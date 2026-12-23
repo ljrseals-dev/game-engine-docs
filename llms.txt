@@ -44,6 +44,12 @@ engine-assets/include/engine/assets/assets.hpp
 engine-editor/include/engine/editor/editor.hpp
 engine-sprites/include/engine/sprites/sprite.hpp
 
+# Native game implementation
+games/marblebound/game.hpp
+games/marblebound/game.cpp
+samples/marblebound.cpp
+tests/test_marblebound.cpp
+
 # Tests and samples
 tests/test_math.cpp
 tests/test_allocator.cpp
@@ -63,6 +69,7 @@ samples/snow_scene.cpp
 - Assets support validated versioned binary mesh serialization, not interchange import/export.
 - Editor is a state/model layer, not a graphical editor application.
 - Sprites support RGBA/Indexed4 CPU compositing, palette cycling and lossy character-art baking; no GPU sprite backend is implemented.
+- Native MARBLEBOUND is a seven-realm C++ sample built on ECS, CPU physics and engine-sprites; terminal-playable with local saves and PPM frame export; no native window or GPU backend is implied.
 - The 120-frame headless scene integration test verifies ECS/physics/render-graph/Null-RHI flow and emits diagnostic CSV telemetry; this is not a runtime telemetry subsystem.
 - No runtime LLM/model connector is part of the current engine implementation.
 
