@@ -24,7 +24,7 @@ if(ENGINE_BUILD_TESTS)
 endif()
 
 # Native C++ MARBLEBOUND campaign; terminal play and CPU-rendered PPM output.
-add_executable(marblebound samples/marblebound.cpp)
+add_executable(marblebound marblebound.cpp)
 target_link_libraries(marblebound PRIVATE marblebound_game engine_options)
 engine_set_strict_warnings(marblebound)
 engine_enable_sanitizers(marblebound)
