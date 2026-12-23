@@ -22,3 +22,9 @@ if(ENGINE_BUILD_TESTS)
     add_test(NAME engine_scene_integration COMMAND engine_scene_integration)
     add_test(NAME engine_snow_scene COMMAND engine_snow_scene)
 endif()
+
+# Native C++ MARBLEBOUND campaign; terminal play and CPU-rendered PPM output.
+add_executable(marblebound samples/marblebound.cpp)
+target_link_libraries(marblebound PRIVATE marblebound_game engine_options)
+engine_set_strict_warnings(marblebound)
+engine_enable_sanitizers(marblebound)
