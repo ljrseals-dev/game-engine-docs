@@ -42,7 +42,6 @@ The agent workflow is a development and verification contract. No LLM runtime or
 | `engine-assets` | Mesh validation and versioned/checksummed binary mesh serialization | No interchange importer/exporter |
 | `engine-editor` | Panel state, entity selection, profiler sample aggregation | State/model layer; no graphical editor UI |
 | `engine-sprites` | RGBA/Indexed4 textures, palette cycling, atlas/animation metadata, CPU compositing and lossy Indexed4 character-art baking | CPU reference compositor; no GPU sprite backend |
-| `games/marblebound` | Seven-realm native C++ campaign, actor ECS components, tile movement, enemy pursuit, melee, relic progression, guardian gates, local save/load, CPU sprite frame export | Terminal-playable sample using existing engine modules; no native window/GPU presentation |
 
 These are compiled CMake targets. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for recorded verification evidence and unsupported features. Do not infer GPU, windowing, full physics, asset interchange, or graphical editor capabilities from the existence of a module target.
 
@@ -87,7 +86,6 @@ Dependencies must remain explicit and acyclic. Keep platform-specific and graphi
 | 4 | Render graph and physics foundation | Existing broad-phase/basic integration plus reduced-order snow CPU subsystem and focused tests added; full collision/dynamics, CFD, multilayer optics, and GPU rendering remain unimplemented |
 | 5 | Asset and editor foundation | Validated binary mesh serialization and editor state model implemented; interchange import, scene serialization, graphical editor, and hot reload remain unimplemented |
 | 6 | Sprite foundation and headless scene integration | CPU sprite compositing, Indexed4 character-art bake, and 120-frame headless integration scene implemented; GPU sprite submission and native presentation remain unimplemented |
-| 7 | Native MARBLEBOUND game integration | Seven-realm C++ game sample, CTest coverage, and CPU-rendered PPM output; GCC Debug, Debug + ASan/UBSan, and Release CI passed 10/10 tests on the recorded implementation commit |
 
 Every phase ends with a verification gate. A phase is complete only when implementation, tests, and documentation agree. The snow feature remains pending build and CI verification on its feature branch.
 

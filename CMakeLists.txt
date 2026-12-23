@@ -27,7 +27,6 @@ add_subdirectory(engine-physics)
 add_subdirectory(engine-assets)
 add_subdirectory(engine-editor)
 add_subdirectory(engine-sprites)
-add_subdirectory(games/marblebound)
 
 if(ENGINE_BUILD_TESTS)
     enable_testing()
