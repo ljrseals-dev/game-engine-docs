@@ -89,7 +89,7 @@ private:
     void sync_ecs();
     [[nodiscard]] bool validate_state(int realm, int health, std::uint8_t relic_mask,
                                       std::uint8_t unlocked_mask, std::uint8_t completed_mask,
-                                      Position player, bool won, bool lost) const noexcept;
+                                      std::uint8_t defeated_mask, Position player, bool won, bool lost) const noexcept;
 
     engine::ecs::Registry registry_;
     engine::ecs::Entity player_entity_{};
@@ -104,6 +104,7 @@ private:
     int health_ = 5;
     std::uint8_t unlocked_mask_ = 1;
     std::uint8_t completed_mask_ = 0;
+    std::uint8_t defeated_mask_ = 0;
     bool won_ = false;
     bool lost_ = false;
     std::string message_ = "Find the relics and defeat the guardian.";
