@@ -127,3 +127,25 @@ The next substantial engineering gates are a real platform/windowing layer, at l
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+## MARBLEBOUND — Native C++ game sample
+
+MARBLEBOUND is a native C++ campaign built directly on this repository's engine modules. It is not the former browser/HTML demo and does not require a browser, JavaScript runtime, network connection, or third-party game framework.
+
+Build and launch:
+
+```sh
+cmake --preset debug
+cmake --build --preset debug --parallel
+./build/samples/marblebound
+```
+
+Controls: **W/A/S/D** move, **J** attack, **E** use a realm gate, **K** save, **L** load, **H** help, **Q** quit. The campaign has seven realms, eight relics, pursuing enemies, realm guardians, progression gates, health, and a final World Heart victory condition. Save data is written locally to `marblebound.sav`.
+
+The game uses engine ECS entities/components for actors, the CPU physics integration for grid movement, the spatial-index foundation for actor indexing, and `engine-sprites` for actual pixel compositing. To export the current CPU-rendered frame as a PPM image:
+
+```sh
+./build/samples/marblebound --render marblebound-frame.ppm
+```
+
+**Presentation boundary:** the current engine has no native window or GPU backend. The game is playable through its native terminal interface, and its pixel frame is produced by the engine CPU sprite renderer; this does not claim a desktop window or GPU-rendered presentation.
