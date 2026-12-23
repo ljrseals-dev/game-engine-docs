@@ -22,6 +22,7 @@ inline constexpr int kRelicCount = 8;
 struct Position {
     int x = 0;
     int y = 0;
+    friend bool operator==(const Position&, const Position&) = default;
 };
 
 struct Actor {
