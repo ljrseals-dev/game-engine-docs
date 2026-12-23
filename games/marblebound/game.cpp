@@ -431,7 +431,6 @@ bool Game::render_ppm(const std::filesystem::path& path) const {
     const Color enemy{220, 76, 65, 255};
     const Color boss{183, 83, 230, 255};
     const Color gate{240, 240, 240, 255};
-    const Color empty{0, 0, 0, 255};
     const std::array<Color, 7> colors{{floor, wall, relic, player, enemy, boss, gate}};
     std::array<SpriteTexture, 7> textures;
     for (std::size_t i = 0; i < colors.size(); ++i) {
