@@ -87,7 +87,7 @@ Dependencies must remain explicit and acyclic. Keep platform-specific and graphi
 | 4 | Render graph and physics foundation | Existing broad-phase/basic integration plus reduced-order snow CPU subsystem and focused tests added; full collision/dynamics, CFD, multilayer optics, and GPU rendering remain unimplemented |
 | 5 | Asset and editor foundation | Validated binary mesh serialization and editor state model implemented; interchange import, scene serialization, graphical editor, and hot reload remain unimplemented |
 | 6 | Sprite foundation and headless scene integration | CPU sprite compositing, Indexed4 character-art bake, and 120-frame headless integration scene implemented; GPU sprite submission and native presentation remain unimplemented |
-| 7 | Native MARBLEBOUND game integration | Seven-realm C++ game sample, CTest coverage, and CPU-rendered PPM output added on `feat/marblebound-native-cpp-game`; build and tests pending CI |
+| 7 | Native MARBLEBOUND game integration | Seven-realm C++ game sample, CTest coverage, and CPU-rendered PPM output; GCC Debug, Debug + ASan/UBSan, and Release CI passed 10/10 tests on the recorded implementation commit |
 
 Every phase ends with a verification gate. A phase is complete only when implementation, tests, and documentation agree. The snow feature remains pending build and CI verification on its feature branch.
 
