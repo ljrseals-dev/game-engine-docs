@@ -137,7 +137,7 @@ Build and launch:
 ```sh
 cmake --preset debug
 cmake --build --preset debug --parallel
-./build/samples/marblebound
+./build/debug/samples/marblebound
 ```
 
 Controls: **W/A/S/D** move, **J** attack, **E** use a realm gate, **K** save, **L** load, **H** help, **Q** quit. The campaign has seven realms, eight relics, pursuing enemies, realm guardians, progression gates, health, and a final World Heart victory condition. Save data is written locally to `marblebound.sav`.
@@ -145,7 +145,7 @@ Controls: **W/A/S/D** move, **J** attack, **E** use a realm gate, **K** save, **
 The game uses engine ECS entities/components for actors, the CPU physics integration for grid movement, the spatial-index foundation for actor indexing, and `engine-sprites` for actual pixel compositing. To export the current CPU-rendered frame as a PPM image:
 
 ```sh
-./build/samples/marblebound --render marblebound-frame.ppm
+./build/debug/samples/marblebound --render marblebound-frame.ppm
 ```
 
 **Presentation boundary:** the current engine has no native window or GPU backend. The game is playable through its native terminal interface, and its pixel frame is produced by the engine CPU sprite renderer; this does not claim a desktop window or GPU-rendered presentation.
